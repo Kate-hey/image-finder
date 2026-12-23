@@ -6,6 +6,10 @@ This is a test build. Thanks for trying it! Please report what works and what do
 
 **[Download the latest build](https://github.com/Kate-hey/image-finder/releases/latest)**
 
+<img src="images/panel.png" alt="The Image Finder panel: search results in a grid, with a larger preview and Place at playhead below" width="400">
+
+_Preview of the panel in the test build. The pictures in the results are placeholder illustrations._
+
 ## What it does
 
 - Searches Wikimedia Commons, Openverse and the Internet Archive with no account or key. Brave web image search works with your own Brave Search API key.
