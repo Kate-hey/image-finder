@@ -1,0 +1,74 @@
+name: Test report
+description: Results from the test checklist (TESTING.md)
+title: "Test report: <OS>, Premiere <version>"
+labels: ["test report"]
+body:
+  - type: input
+    id: build
+    attributes:
+      label: Image Finder build
+      description: The file name you installed
+      placeholder: image-finder-1.0.0-test.ccx
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - macOS, Apple silicon
+        - macOS, Intel
+        - Windows 11
+        - Windows 10
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: os_version
+    attributes:
+      label: OS version
+      placeholder: macOS 15.2 / Windows 11 24H2
+  - type: input
+    id: premiere
+    attributes:
+      label: Premiere version
+      description: From the About dialog
+      placeholder: "27.0"
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Graphics card, display scaling, where the project is saved
+      placeholder: "RTX 4070, 150%, network share"
+  - type: checkboxes
+    id: quick
+    attributes:
+      label: Quick test (tick the items that passed)
+      options:
+        - label: 1. Install
+        - label: 2. Layout
+        - label: 3. Search
+        - label: 4. Preview and download
+        - label: 5. Drag
+        - label: 6. Place at playhead
+  - type: checkboxes
+    id: full
+    attributes:
+      label: Full pass (tick the items that passed)
+      options:
+        - label: 7. Bin
+        - label: 8. Unsaved project
+        - label: 9. Custom folder
+        - label: 10. Awkward paths
+        - label: 11. Cut out object
+        - label: 12. Credits
+        - label: 13. Keyboard
+        - label: 14. Upgrade
+  - type: textarea
+    id: notes
+    attributes:
+      label: Failures and notes
+      description: For each item that failed or was not tested, say what happened. Include the status line message and screenshots.
+    validations:
+      required: true

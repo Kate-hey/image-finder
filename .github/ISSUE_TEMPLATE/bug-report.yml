@@ -1,0 +1,31 @@
+name: Bug report
+description: Something in Image Finder did not work
+title: "Bug: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead. Include the message in the status line at the bottom of the panel.
+    validations:
+      required: true
+  - type: input
+    id: build
+    attributes:
+      label: Image Finder build
+      placeholder: image-finder-1.0.0-test.ccx
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: OS and Premiere version
+      placeholder: Windows 11 24H2, Premiere 27.0
+    validations:
+      required: true
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Drag images here
