@@ -4,7 +4,7 @@ I wanted a way to find images from the web without leaving Premiere, so I made t
 
 This is a test build, and I'd really appreciate your help finding what breaks. Details on how to help are in [Testing](#testing) below.
 
-**[Download the latest build](https://github.com/Kate-hey/image-finder/releases/latest)**
+**[Download the latest build](https://github.com/Kate-hey/image-finder/releases)**
 
 <img src="images/panel.png" alt="The Image Finder panel: search results in a grid, with a larger preview and Place at playhead below" width="400">
 
@@ -26,7 +26,7 @@ _A preview of the panel in the test build. The pictures in the results are place
 
 ## Install
 
-1. Download the `.ccx` file from the [latest release](https://github.com/Kate-hey/image-finder/releases/latest).
+1. Download the `.ccx` file from the [Releases page](https://github.com/Kate-hey/image-finder/releases).
 2. Quit Premiere, then double-click the `.ccx` file. The Creative Cloud desktop app will open.
 3. Creative Cloud will warn you that the plugin isn't from the Adobe Marketplace and list the permissions it asks for. That's expected for anything installed this way. Click Install.
 4. Open Premiere and go to Window > UXP Plugins > Image Finder.
