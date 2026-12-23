@@ -1,8 +1,8 @@
 # Image Finder test checklist
 
-Mark each item Pass, Fail or Not tested, and add a note where something looks off. Items 1 to 6 are the quick test; please run them on every new build. Items 7 to 14 are the full pass.
+Thanks for testing! For each item, mark it Pass, Fail or Not tested, and add a note if anything looks off. Items 1 to 6 are the quick test, and I'd love it if you could run those on every new build. Items 7 to 14 are the full pass, for when you have twenty minutes.
 
-## Write down first
+## Before you start, write down
 
 - OS and version (for example macOS 15.2 or Windows 11 24H2)
 - Mac chip (Apple silicon or Intel) or Windows graphics card
@@ -31,6 +31,6 @@ Mark each item Pass, Fail or Not tested, and add a note where something looks of
 13. **Keyboard:** Tab reaches the buttons, a focus ring shows, and Enter and Space press them.
 14. **Upgrade:** when the next build comes out, install it over this one. Settings and the folder choice should still be there.
 
-## For any Fail
+## If something fails
 
-Include a screenshot of the panel, the exact message in the status line at the bottom of the panel, and the steps that led to it.
+A screenshot of the panel helps a lot, along with the exact message in the status line at the bottom of the panel and what you did right before it. Then send it my way with a Test report or Bug report on GitHub, or in the Discord thread.

@@ -1,5 +1,5 @@
 name: Test report
-description: Results from the test checklist (TESTING.md)
+description: Send me your results from the test checklist (TESTING.md)
 title: "Test report: <OS>, Premiere <version>"
 labels: ["test report"]
 body:
@@ -69,6 +69,6 @@ body:
     id: notes
     attributes:
       label: Failures and notes
-      description: For each item that failed or was not tested, say what happened. Include the status line message and screenshots.
+      description: For anything that failed or that you skipped, tell me what happened. The status line message and screenshots help a lot.
     validations:
       required: true

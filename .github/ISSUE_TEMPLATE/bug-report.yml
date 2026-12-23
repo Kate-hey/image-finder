@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in Image Finder did not work
+description: Tell me about something that did not work
 title: "Bug: "
 labels: ["bug"]
 body:

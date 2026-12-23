@@ -1,41 +1,41 @@
 # Image Finder for Premiere Pro (beta)
 
-A free panel for Adobe Premiere Pro that searches for images, previews them, and puts the one you pick on your timeline without leaving the edit.
+I wanted a way to find images from the web without leaving Premiere, so I made this panel. Image Finder lets you search for images, preview them, and drop the one you want straight onto your timeline. It's free.
 
-This is a test build. Thanks for trying it! Please report what works and what doesn't (see [Testing](#testing) below).
+This is a test build, and I'd really appreciate your help finding what breaks. Details on how to help are in [Testing](#testing) below.
 
 **[Download the latest build](https://github.com/Kate-hey/image-finder/releases/latest)**
 
 <img src="images/panel.png" alt="The Image Finder panel: search results in a grid, with a larger preview and Place at playhead below" width="400">
 
-_Preview of the panel in the test build. The pictures in the results are placeholder illustrations._
+_A preview of the panel in the test build. The pictures in the results are placeholder illustrations, not real search results._
 
 ## What it does
 
-- Searches Wikimedia Commons, Openverse and the Internet Archive with no account or key. Brave web image search works with your own Brave Search API key.
-- Click a result to preview it. Double-click, or press Download, to save it.
-- Saves to an `imageFinder` folder next to your project, or to a folder you choose.
-- Drag a saved image to the timeline or Project panel, or place it at the playhead on the track you pick.
-- Logs the title, author, license and source page of every download in `CREDITS.txt`.
-- "Cut out object" removes the background and imports a transparent PNG. It runs on your computer, and your images are never uploaded.
+- Searches Wikimedia Commons, Openverse and the Internet Archive. You don't need an account or a key for those. If you have a Brave Search API key, you can add Brave web image search too.
+- Click a result to see it bigger. Double-click it (or press Download) to save it.
+- Saves to an `imageFinder` folder next to your project, or to any folder you pick.
+- Drag a saved image onto the timeline or into the Project panel, or place it at the playhead on whichever track you choose.
+- Keeps a `CREDITS.txt` with the title, author, license and source page of everything you download, so attribution is easy later.
+- "Cut out object" removes the background and gives you a transparent PNG. It runs on your own computer, and your images are never uploaded anywhere.
 
-## Requirements
+## What you need
 
 - Adobe Premiere Pro 25.6 or later, on macOS or Windows
-- The Creative Cloud desktop app (it installs the plugin)
+- The Creative Cloud desktop app (it does the installing)
 
 ## Install
 
 1. Download the `.ccx` file from the [latest release](https://github.com/Kate-hey/image-finder/releases/latest).
-2. Quit Premiere Pro, then double-click the `.ccx` file. The Creative Cloud desktop app opens.
-3. Creative Cloud warns that the plugin is not from the Adobe Marketplace and lists the permissions it asks for. Click Install.
-4. Open Premiere Pro and choose Window > UXP Plugins > Image Finder.
+2. Quit Premiere, then double-click the `.ccx` file. The Creative Cloud desktop app will open.
+3. Creative Cloud will warn you that the plugin isn't from the Adobe Marketplace and list the permissions it asks for. That's expected for anything installed this way. Click Install.
+4. Open Premiere and go to Window > UXP Plugins > Image Finder.
 
-To update, install the newer `.ccx` the same way.
+When a new build comes out, install it the same way.
 
-### If double-clicking does nothing
+### If double-clicking doesn't work
 
-Install it from a terminal with Adobe's installer, which comes with Creative Cloud. Change the file name and path to match your download.
+You can install it from a terminal with Adobe's own installer, which comes with Creative Cloud. Change the file name and path to match where your download is.
 
 macOS (Terminal):
 
@@ -49,28 +49,32 @@ Windows (Command Prompt):
 "C:\Program Files\Common Files\Adobe\Adobe Desktop Common\RemoteComponents\UPI\UnifiedPluginInstallerAgent\UnifiedPluginInstallerAgent.exe" /install "%USERPROFILE%\Downloads\image-finder-1.0.0-test.ccx"
 ```
 
-Add `--list all` (macOS) or `/list all` (Windows) instead of the install part to check that it installed.
+To check that it installed, swap the install part for `--list all` (macOS) or `/list all` (Windows).
 
 ## Uninstall
 
 In the Creative Cloud desktop app, open Manage Plugins, click ••• on Image Finder, and choose Uninstall.
 
-## Permissions it asks for
+## Why it asks for these permissions
 
-- **Network:** to search the image services and download the images you choose. "Cut out object" also downloads its model on first use.
-- **Full file system access:** to create the `imageFinder` folder next to your project file, wherever that project is saved.
-- **Open links:** to open an image's source page in your web browser.
+- **Network:** to search the image sites and download the images you pick. "Cut out object" also downloads its model the first time you use it.
+- **Full file system access:** so it can make the `imageFinder` folder next to your project file, wherever you keep your projects.
+- **Open links:** so the Source button can open an image's page in your browser.
 
 ## Testing
 
-1. Work through the [test checklist](TESTING.md). The first six items take about five minutes; the full pass takes about twenty.
-2. Report results with **[New issue > Test report](https://github.com/Kate-hey/image-finder/issues/new/choose)**. For a single problem, use **Bug report**.
-3. No GitHub account? Post in the Discord thread with your OS, Premiere version, and what happened, plus a screenshot.
+Thank you for helping! Here's what would help me most:
 
-## Image licenses
+1. Go through the [test checklist](TESTING.md). The first six items take about five minutes, and the full list takes about twenty.
+2. Send me your results with **[New issue > Test report](https://github.com/Kate-hey/image-finder/issues/new/choose)**. If you just hit one problem, **Bug report** is quicker.
+3. No GitHub account? That's fine. Post in the Discord thread with your OS, your Premiere version, what happened, and a screenshot if you can.
 
-Image Finder shows the license each source reports, but the images belong to their authors. Check the license on the source page before you use an image, and give credit where the license asks for it. Web search results often carry no license information.
+I'm especially looking for people on Windows and on Intel Macs, since it hasn't been tried on either yet.
+
+## A note on image licenses
+
+Image Finder shows the license each site reports, but the images belong to the people who made them. Please check the license on the source page before you use something, and give credit where the license asks for it. Web search results often don't come with any license information at all.
 
 ## Privacy
 
-There are no accounts, analytics or tracking. Searches go straight from your computer to the services you pick. See the [privacy policy](privacy-policy.md) and [terms of use](terms-of-use.md).
+No accounts, no analytics, no tracking. Your searches go straight from your computer to the sites you choose. The details are in the [privacy policy](privacy-policy.md) and [terms of use](terms-of-use.md).
