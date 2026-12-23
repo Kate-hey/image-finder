@@ -78,3 +78,9 @@ Image Finder shows the license each site reports, but the images belong to the p
 ## Privacy
 
 No accounts, no analytics, no tracking. Your searches go straight from your computer to the sites you choose. The details are in the [privacy policy](privacy-policy.md) and [terms of use](terms-of-use.md).
+
+## How this was made
+
+I came up with the idea for this panel and decided how it should work. Claude, Anthropic's AI model, wrote the code and helped me write this page. I've read through the code and tested the panel on my own machines. It's still a test build, so if something breaks or seems off, please let me know.
+
+I'm just trying to make things that help the community, and I hope this one helps you 🙂
