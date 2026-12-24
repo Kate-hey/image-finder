@@ -4,7 +4,7 @@
 // Exposes ImageFinder, which passes only strings and plain callbacks across to Swift.
 (function (root) {
   "use strict";
-  const AGENT = "ImageFinderFinalCut/0.4 (Final Cut Pro image search panel)";
+  const AGENT = "ImageFinderFinalCut/1.1.0 (Final Cut Pro image search panel)";
 
   root.fetch = function (url, options) {
     const headers = {};

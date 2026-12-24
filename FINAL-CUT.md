@@ -1,6 +1,6 @@
-# Image Finder for Final Cut Pro (test build 0.4)
+# Image Finder for Final Cut Pro (test build 1.1.0)
 
-There's a Final Cut Pro version too! It opens as a panel inside Final Cut, searches the same free sources as the Premiere one, and lets you drag an image straight onto your timeline. Version 0.4 brings it much closer to the Premiere panel. It's still a test build, so please expect rough edges. It's free.
+There's a Final Cut Pro version too! It opens as a panel inside Final Cut, searches the same free sources as the Premiere one, and lets you drag an image straight onto your timeline. It now does most of what the Premiere panel does. It's still a test build, so please expect rough edges. It's free.
 
 **[Download the latest build](https://github.com/Kate-hey/image-finder/releases)** (the `.dmg` file)
 
@@ -11,7 +11,12 @@ There's a Final Cut Pro version too! It opens as a panel inside Final Cut, searc
 - Or click **Copy for Final Cut**, click your timeline, and paste.
 - Saves images to `Movies/Image Finder`, with a `CREDITS.txt` that lists the title, author, license and source page of each one.
 
-## New in 0.4
+## New in 1.1.0
+
+- **Fixed a crash:** changing the source after a search (for example to Wikimedia Commons) could close the panel, and you had to reopen it. That's fixed.
+- **New version number:** the Final Cut and Premiere builds now share one number, so this one jumps from 0.4 to 1.1.0. Nothing else changed because of that.
+
+## New since 0.2
 
 - **Preview:** a click shows a bigger version of the image before you download anything.
 - **Thumbnails:** make the tiles smaller or larger with the minus and plus buttons.
@@ -40,7 +45,7 @@ I've only tried Image Finder on Final Cut Pro 13.0.1, so if you have an older ve
 This test build isn't signed with an Apple developer certificate, so your Mac will block it the first time and ask you to allow it. Only do this if you're comfortable running a test app from me.
 
 1. Download the `.dmg` file from the [Releases page](https://github.com/Kate-hey/image-finder/releases) and open it.
-2. Drag **Image Finder** onto the **Applications** folder. If you have 0.2, choose **Replace**.
+2. Drag **Image Finder** onto the **Applications** folder. If you have an earlier version, choose **Replace**.
 3. Open Image Finder from Applications. Your Mac will say it can't be verified. Click **Done**.
 4. Open **System Settings > Privacy & Security**, scroll down to **Security**, and click **Open Anyway** next to Image Finder. Enter your password, then click **Open**.
 5. Quit and reopen Final Cut Pro, then choose **Window > Extensions > Image Finder**.

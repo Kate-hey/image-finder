@@ -21,6 +21,10 @@ jobs:
         run: |
           mkdir -p ~/Movies/selftest/match
           "final-cut/build/Image Finder.app/Contents/MacOS/ImageFinder" --matchtest "$HOME/Movies/selftest/match" "beautiful nebula" "concert" "radio show"
+      - name: Changing the source over and over does not stop the panel
+        timeout-minutes: 15
+        run: |
+          "final-cut/build/Image Finder.app/Contents/MacOS/ImageFinder" --switchtest lighthouse
       - name: Drag into another app's window
         timeout-minutes: 5
         run: ./final-cut/Tests/run-drag-test.sh

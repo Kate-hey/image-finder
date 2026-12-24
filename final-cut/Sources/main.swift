@@ -6,7 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let window = NSWindow(contentViewController: FinderViewController())
-        window.title = "Image Finder for Final Cut Pro (test build 0.4)"
+        window.title = "Image Finder for Final Cut Pro (test build 1.1.0)"
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
         window.contentMinSize = NSSize(width: 460, height: 420)
         window.setContentSize(NSSize(width: 620, height: 640))
@@ -45,6 +45,9 @@ if let flag = CommandLine.arguments.firstIndex(of: "--selftest") {
 } else if let flag = CommandLine.arguments.firstIndex(of: "--matchtest") {
     let rest = Array(CommandLine.arguments.dropFirst(flag + 1))
     SelfTest.match(queries: Array(rest.dropFirst()), output: URL(fileURLWithPath: rest.first ?? NSTemporaryDirectory()))
+} else if let flag = CommandLine.arguments.firstIndex(of: "--switchtest") {
+    app.setActivationPolicy(.regular)
+    SelfTest.switching(query: CommandLine.arguments.dropFirst(flag + 1).first ?? "lighthouse")
 } else if let flag = CommandLine.arguments.firstIndex(of: "--snapshot") {
     app.setActivationPolicy(.regular)
     SelfTest.snapshot(output: URL(fileURLWithPath: CommandLine.arguments.dropFirst(flag + 1).first ?? NSTemporaryDirectory()))

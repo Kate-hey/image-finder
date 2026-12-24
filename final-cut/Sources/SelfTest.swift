@@ -67,6 +67,81 @@ enum SelfTest {
         exit(0)
     }
 
+    /// `ImageFinder --switchtest <query>`: runs a search in the panel, then changes the source
+    /// again and again: after the results are in, while a search is still running, and around a
+    /// switch to the Downloaded view. A grid that disagrees with its list stops the app, which
+    /// fails the run. The source saved in the settings is put back at the end.
+    static func switching(query: String) -> Never {
+        let before = Settings.source
+        let controller = FinderViewController()
+        let window = NSWindow(contentViewController: controller)
+        window.setContentSize(NSSize(width: 620, height: 720))
+        window.makeKeyAndOrderFront(nil)
+        var switches = 0, wrong = 0
+        func spin(_ seconds: TimeInterval) { RunLoop.main.run(until: Date().addingTimeInterval(seconds)) }
+        func settle(_ label: String) {
+            let limit = Date().addingTimeInterval(25)
+            while controller.isLoading, Date() < limit { spin(0.05) }
+            spin(0.2)
+            let same = controller.gridCount == controller.listCount
+            if !same { wrong += 1 }
+            print("\(label): \(controller.statusText) [grid \(controller.gridCount), list \(controller.listCount)]\(same ? "" : " MISMATCH")")
+        }
+        func change(to key: String) {
+            controller.perform("source:" + key)
+            switches += 1
+        }
+        let keys = controller.sourceKeys
+        guard keys.count > 1 else {
+            print("SWITCHTEST FAIL: fewer than two sources")
+            exit(1)
+        }
+        change(to: keys[0])
+        controller.search(for: query)
+        settle("start \(keys[0])")
+        // Every source to every other source, with the results in.
+        for from in keys {
+            for to in keys where to != from {
+                change(to: from)
+                settle("  \(from)")
+                change(to: to)
+                settle("\(from) to \(to)")
+            }
+        }
+        // The same while the search before it is still running, at several delays.
+        for delay in [0.0, 0.02, 0.1, 0.4, 1.0] {
+            for key in keys {
+                change(to: key)
+                spin(delay)
+            }
+            change(to: keys[0])       // end on a source that needs no key, so the grid has images
+            controller.perform("more")
+            settle("quick switches, \(delay) s apart")
+            controller.perform("more")
+            change(to: keys[1])
+            controller.perform("more")
+            settle("more results asked for around a change")
+        }
+        // A source change right after a switch to the Downloaded view and back.
+        for key in keys {
+            controller.perform("saved")
+            change(to: key)
+            controller.perform("saved")
+            controller.perform("saved")
+            change(to: keys[0])
+            settle("Downloaded view, then \(key)")
+        }
+        // A second page on top of the first, which is where the grid grows in place.
+        change(to: keys[0])
+        settle("back to \(keys[0])")
+        let firstPage = controller.listCount
+        controller.perform("more")
+        settle("second page (\(firstPage) before)")
+        Settings.source = before
+        print("SWITCHTEST \(wrong == 0 ? "PASS" : "FAIL"): \(switches) source changes, \(wrong) with the grid out of step")
+        exit(wrong == 0 ? 0 : 1)
+    }
+
     /// `ImageFinder --matchtest <folder> <query>...`: for Internet Archive results of each query,
     /// downloads the image and compares it with the thumbnail the result showed, by pixels.
     /// Fails when the two pictures differ. A result that cannot be downloaded is counted and listed.

@@ -507,6 +507,11 @@ class FinderViewController: NSViewController {
     // MARK: Test hooks
 
     var statusText: String { status.stringValue }
+    var sourceKeys: [String] { sources.map { $0.key } }
+    var currentSource: String { sourceKey }
+    var isLoading: Bool { loading }
+    var gridCount: Int { grid.numberOfItems(inSection: 0) }
+    var listCount: Int { shown.count }
 
     /// Steps the snapshot test takes in place of mouse clicks.
     func perform(_ step: String) {
@@ -522,7 +527,16 @@ class FinderViewController: NSViewController {
         case "download": downloadSelected()
         case "cutout": cutOutSelected()
         case "bigger": biggerThumbs()
-        default: break
+        case "more": loadMore()
+        case "saved":
+            savedButton.state = savedButton.state == .on ? .off : .on
+            toggleSaved()
+        default:
+            if step.hasPrefix("source:"), let index = sourceMenu.itemArray.firstIndex(where: {
+                $0.representedObject as? String == String(step.dropFirst(7)) }) {
+                sourceMenu.selectItem(at: index)
+                sourceChanged()
+            }
         }
     }
 
@@ -571,11 +585,11 @@ class FinderViewController: NSViewController {
             status.stringValue = "Search failed. \(error.localizedDescription)"
         case .success(let page):
             hasMore = page.more
-            let first = results.count
             results += page.items
-            if mode == .search {
-                grid.insertItems(at: Set((first..<results.count).map { IndexPath(item: $0, section: 0) }))
-            }
+            // A full reload, not insertItems: when the grid still has a reload waiting (new search,
+            // source change, view switch), it counts the list after the append, and an insert on top
+            // of that count stops the app with "invalid number of items in section 0".
+            if mode == .search, !page.items.isEmpty { reloadGrid() }
             if !page.failed.isEmpty { showSource(failures: page.failed) }
             status.stringValue = results.isEmpty ? "No results" : "\(results.count) results"
         }
