@@ -9,8 +9,8 @@ cd "$(dirname "$0")"
 SIGN_ID="${SIGN_ID:--}"
 APP="build/Image Finder.app"
 MACOS=13.0
-SHARED=(Sources/SearchEngine.swift Sources/Downloader.swift Sources/FinalCutPasteboard.swift
-        Sources/ResultTile.swift Sources/FinderViewController.swift)
+SHARED=(Sources/SearchEngine.swift Sources/Downloader.swift Sources/FinalCutPasteboard.swift Sources/Settings.swift
+        Sources/Cutout.swift Sources/ResultTile.swift Sources/FinderViewController.swift)
 
 copy_js() {
   mkdir -p "$1/js"

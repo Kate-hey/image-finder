@@ -6,7 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let window = NSWindow(contentViewController: FinderViewController())
-        window.title = "Image Finder for Final Cut Pro (test build)"
+        window.title = "Image Finder for Final Cut Pro (test build 0.3)"
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
         window.contentMinSize = NSSize(width: 460, height: 420)
         window.setContentSize(NSSize(width: 620, height: 640))
@@ -42,6 +42,9 @@ let app = NSApplication.shared
 if let flag = CommandLine.arguments.firstIndex(of: "--selftest") {
     let rest = CommandLine.arguments.dropFirst(flag + 1)
     SelfTest.run(query: rest.first ?? "lighthouse", output: URL(fileURLWithPath: rest.dropFirst().first ?? NSTemporaryDirectory()))
+} else if let flag = CommandLine.arguments.firstIndex(of: "--snapshot") {
+    app.setActivationPolicy(.regular)
+    SelfTest.snapshot(output: URL(fileURLWithPath: CommandLine.arguments.dropFirst(flag + 1).first ?? NSTemporaryDirectory()))
 } else {
     let delegate = AppDelegate()
     app.delegate = delegate

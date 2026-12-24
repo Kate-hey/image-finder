@@ -2,7 +2,7 @@
 
 I wanted a way to find images from the web without leaving Premiere, so I made this panel. Image Finder lets you search for images, preview them, and drop the one you want straight onto your timeline. It's free.
 
-Using Final Cut Pro? There's a first test build for that too: **[Image Finder for Final Cut Pro](FINAL-CUT.md)**.
+Using Final Cut Pro? There's a test build for that too: **[Image Finder for Final Cut Pro](FINAL-CUT.md)**.
 
 This is a test build, and I'd really appreciate your help finding what breaks. Details on how to help are in [Testing](#testing) below.
 

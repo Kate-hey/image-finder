@@ -1,31 +1,44 @@
-# Image Finder for Final Cut Pro (first test build)
+# Image Finder for Final Cut Pro (test build 0.3)
 
-There's now a Final Cut Pro version too! It opens as a panel inside Final Cut, searches the same free sources as the Premiere one, and lets you drag an image straight onto your timeline. It's newer and simpler, so please expect rough edges. It's free.
+There's a Final Cut Pro version too! It opens as a panel inside Final Cut, searches the same free sources as the Premiere one, and lets you drag an image straight onto your timeline. Version 0.3 brings it much closer to the Premiere panel. It's still a test build, so please expect rough edges. It's free.
 
 **[Download the latest build](https://github.com/Kate-hey/image-finder/releases)** (the `.dmg` file)
 
 ## What it does
 
 - Searches Wikimedia Commons, Openverse and the Internet Archive. You don't need an account or a key.
-- Double-click an image to download it, then drag it onto the timeline.
+- Click an image to preview it. Double-click to download it, then drag it onto the timeline.
 - Or click **Copy for Final Cut**, click your timeline, and paste.
 - Saves images to `Movies/Image Finder`, with a `CREDITS.txt` that lists the title, author, license and source page of each one.
 
-It doesn't have background removal, Brave search or a bigger preview yet.
+## New in 0.3
+
+- **Preview:** a click shows a bigger version of the image before you download anything.
+- **Thumbnails:** make the tiles smaller or larger with the minus and plus buttons.
+- **Downloaded:** a list of everything you've downloaded since you opened the panel.
+- **Recent searches:** click the magnifier in the search field.
+- **Settings:** download size and where images are saved. Your choices are remembered.
+- **Cut out:** removes the background and saves a transparent PNG. It runs on your Mac and needs macOS 14 or later.
+- **Add to library:** sends the image to Final Cut in an event named "Image Finder".
+- **Brave search:** general web results, if you paste your own Brave Search API key under Settings.
+
+Some of this is brand new and hasn't been tried inside Final Cut yet: **Add to library**, **Cut out** and the **save folder picker** have only been tried in the app's own window, and **Brave** hasn't been tried with a real key. If one of them misbehaves for you, that's exactly what I'd like to hear about.
+
+There's no "place at playhead" button, because Apple doesn't let extensions add clips. Copy and paste does that job.
 
 ## What you need
 
-- A Mac with macOS 13.5 or later, Apple silicon or Intel
+- A Mac with macOS 13.5 or later, Apple silicon or Intel (Cut out needs macOS 14 or later)
 - Final Cut Pro 10.7 or later
 
-I've only tried it on Final Cut Pro 13.0.1, so if you have an older version or an Intel Mac, I'd especially love to hear how it goes.
+I've only tried Image Finder on Final Cut Pro 13.0.1, so if you have an older version or an Intel Mac, I'd especially love to hear how it goes.
 
 ## Install
 
 This test build isn't signed with an Apple developer certificate, so your Mac will block it the first time and ask you to allow it. Only do this if you're comfortable running a test app from me.
 
 1. Download the `.dmg` file from the [Releases page](https://github.com/Kate-hey/image-finder/releases) and open it.
-2. Drag **Image Finder** onto the **Applications** folder.
+2. Drag **Image Finder** onto the **Applications** folder. If you have 0.2, choose **Replace**.
 3. Open Image Finder from Applications. Your Mac will say it can't be verified. Click **Done**.
 4. Open **System Settings > Privacy & Security**, scroll down to **Security**, and click **Open Anyway** next to Image Finder. Enter your password, then click **Open**.
 5. Quit and reopen Final Cut Pro, then choose **Window > Extensions > Image Finder**.
@@ -34,7 +47,7 @@ This test build isn't signed with an Apple developer certificate, so your Mac wi
 
 Quit Final Cut Pro, then drag Image Finder from Applications to the Trash. Your downloaded images stay in `Movies/Image Finder`.
 
-## Quick test (about five minutes)
+## Quick test (about ten minutes)
 
 Please use a test library.
 
@@ -44,6 +57,10 @@ Please use a test library.
 4. **Drag to the timeline:** the image lands on your timeline.
 5. **Drag to the browser:** the image lands in your event.
 6. **Copy and paste:** click Copy for Final Cut, click the timeline, and paste.
+7. **Preview and thumbnail size:** a click shows the bigger preview, and minus and plus change the tile size.
+8. **Cut out:** click Cut out on a downloaded image. The cutout shows up under Downloaded, and you can drag it to the timeline with its transparency.
+9. **Add to library:** click Add to library. An event named "Image Finder" has the image in it.
+10. **Settings:** choose another save folder and download an image into it. After you quit and reopen Final Cut, your settings are still there.
 
 Send me your results with **[New issue > Final Cut Pro test report](https://github.com/Kate-hey/image-finder/issues/new/choose)**, or post in the Discord thread with your Mac model, macOS version, Final Cut version and what happened.
 
@@ -53,6 +70,6 @@ The source is in the [final-cut](final-cut) folder, with notes on building it yo
 
 ## How this was made
 
-Like the Premiere panel, this was my idea, and Claude, Anthropic's AI model, wrote the code and helped me write this page. I've tried it in Final Cut on my own Mac. If something breaks or seems off, please let me know 🙂
+Like the Premiere panel, this was my idea, and Claude, Anthropic's AI model, wrote the code and helped me write this page. I tried the first build (0.2) in Final Cut on my own Mac. The parts of 0.3 that haven't been tried in Final Cut yet are listed above. If something breaks or seems off, please let me know 🙂
 
 The [privacy policy](privacy-policy.md), [terms of use](terms-of-use.md) and the [note on image licenses](README.md#a-note-on-image-licenses) apply here too.

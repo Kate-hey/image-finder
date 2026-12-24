@@ -13,7 +13,9 @@ final class Downloader {
     static let keptExtensions: Set<String> = [".jpg", ".png", ".gif", ".tif", ".bmp"]
 
     private let engine: SearchEngine
-    let folder: URL
+    var folder: URL
+    /// Largest width asked of the source, in pixels. 0 asks for the original file.
+    var maxWidth = 3840
 
     init(engine: SearchEngine, folder: URL) {
         self.engine = engine
@@ -28,7 +30,7 @@ final class Downloader {
     }
 
     func download(_ item: ImageResult, completion: @escaping (Result<DownloadedImage, Error>) -> Void) {
-        engine.resolve(id: item.id, maxWidth: 3840) { [self] resolved in
+        engine.resolve(id: item.id, maxWidth: maxWidth) { [self] resolved in
             switch resolved {
             case .failure(let error): completion(.failure(error))
             case .success(let url):
@@ -41,6 +43,35 @@ final class Downloader {
                 }.resume()
             }
         }
+    }
+
+    /// Saves a cutout as a PNG beside the image it was made from, with its own credits line.
+    func saveCutout(_ cutout: CGImage, of image: DownloadedImage, item: ImageResult) throws -> DownloadedImage {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = folder.appendingPathComponent(engine.cutoutName(for: image.file.lastPathComponent))
+        guard let destination = CGImageDestinationCreateWithURL(file as CFURL, UTType.png.identifier as CFString, 1, nil) else {
+            throw FinderError("Could not write to \(folder.path)")
+        }
+        CGImageDestinationAddImage(destination, cutout, nil)
+        guard CGImageDestinationFinalize(destination) else { throw FinderError("Could not save the cutout") }
+        let credited = ImageResult(id: item.id, title: "\(item.title) (cutout of \(image.file.lastPathComponent))",
+                                   source: item.source, sourceKey: item.sourceKey, thumb: item.thumb, pageUrl: item.pageUrl,
+                                   author: item.author, license: item.license, width: cutout.width, height: cutout.height)
+        try addCredit(engine.creditLine(for: credited, file: file.lastPathComponent))
+        return DownloadedImage(file: file, width: cutout.width, height: cutout.height)
+    }
+
+    /// The folder picked in Settings, when there is one and it can still be opened.
+    static func customFolder() -> URL? {
+        guard let bookmark = Settings.folderBookmark else { return nil }
+        var stale = false
+        guard let url = try? URL(resolvingBookmarkData: bookmark, options: [.withSecurityScope], relativeTo: nil,
+                                 bookmarkDataIsStale: &stale) else { return nil }
+        // Access is kept for as long as the app runs.
+        _ = url.startAccessingSecurityScopedResource()
+        var isFolder: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder), isFolder.boolValue else { return nil }
+        return url
     }
 
     private func addCredit(_ line: String) throws {

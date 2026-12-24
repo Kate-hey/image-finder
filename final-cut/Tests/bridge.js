@@ -38,7 +38,15 @@ const openverse = JSON.stringify({
 
 (async function () {
   let e = makeEngine(function () { return { body: openverse }; });
-  assert.deepStrictEqual(JSON.parse(e.api.sources()).map(function (s) { return s.key; }), ["all", "commons", "openverse", "archive"]);
+  assert.deepStrictEqual(JSON.parse(e.api.sources()).map(function (s) { return s.key; }), ["all", "commons", "openverse", "archive", "brave"]);
+  assert.strictEqual(JSON.parse(e.api.sources()).filter(function (s) { return s.needsKey; })[0].key, "brave");
+  assert.deepStrictEqual(JSON.parse(e.api.thumbSizes()).map(function (s) { return s.key; }), ["XS", "S", "M", "L", "XL", "XXL"]);
+  assert.strictEqual(e.api.thumbDefault(), 2);
+  assert.strictEqual(e.api.tileWidth(606, 110, 6), 115);      // five columns of 115 + 6
+  assert.strictEqual(e.api.tileWidth(0, 110, 6), 0);
+  assert.strictEqual(e.api.previewable("https://x.test/a.tif"), false);
+  assert.strictEqual(e.api.previewable("https://x.test/a.jpg?x=1"), true);
+  assert.ok(/^lamp_commons_ab12_cutout_[a-z0-9]+\.png$/.test(e.api.cutoutName("lamp_commons_ab12.jpg")));
 
   const page = JSON.parse(await call(function (cb) { e.api.search("openverse", "lamp", cb); }));
   assert.strictEqual(page.items.length, 1);
@@ -75,6 +83,24 @@ const openverse = JSON.stringify({
   assert.strictEqual(
     e.api.creditLine(JSON.stringify({ file: "a.jpg", title: "Lamp", author: "Ann", license: "CC0", source: "Openverse", pageUrl: "https://x.test/p" })),
     "a.jpg | \"Lamp\" by Ann | CC0 | Openverse | https://x.test/p");
+
+  // Brave: skipped by "All" and refused on its own until a key is set; the key goes out as a header.
+  const brave = JSON.stringify({ results: [{ title: "Lamp", url: "https://x.test/p", source: "x.test",
+    thumbnail: { src: "https://x.test/t.jpg" }, properties: { url: "https://x.test/full.jpg", width: 10, height: 5 } }] });
+  e = makeEngine(function () { return { body: brave }; });
+  await assert.rejects(call(function (cb) { e.api.search("brave", "lamp", cb); }), /Brave Search API key/);
+  e.api.setKey(" k1 ");
+  const found = JSON.parse(await call(function (cb) { e.api.search("brave", "lamp", cb); }));
+  assert.strictEqual(found.items.length, 1);
+  assert.strictEqual(e.calls[0].headers["X-Subscription-Token"], "k1");
+
+  // A pinned (downloaded) result can still be resolved after the next search replaced the list.
+  const id = found.items[0].id;
+  e.api.pin(id);
+  e.api.setKey("");
+  await assert.rejects(call(function (cb) { e.api.search("brave", "other", cb); }));
+  assert.strictEqual(await call(function (cb) { e.api.resolve(id, 0, cb); }), "https://x.test/full.jpg");
+  await assert.rejects(call(function (cb) { e.api.resolve("nope", 0, cb); }), /no longer in the list/);
 
   console.log("final cut bridge tests passed");
 })().catch(function (err) { console.error(err); process.exit(1); });

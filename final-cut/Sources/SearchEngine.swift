@@ -13,7 +13,14 @@ struct ResultPage: Decodable {
 }
 
 struct ImageSource: Decodable {
-    let key, label: String
+    let key, label, note: String
+    let needsKey, supportsTransparent: Bool
+}
+
+/// One step of the Thumbnails control: `min` is the smallest tile width in points.
+struct ThumbSize: Decodable {
+    let key: String
+    let min: Int
 }
 
 struct FinderError: LocalizedError {
@@ -81,6 +88,40 @@ final class SearchEngine {
     var sources: [ImageSource] {
         let json = api.invokeMethod("sources", withArguments: []).toString() ?? "[]"
         return (try? JSONDecoder().decode([ImageSource].self, from: Data(json.utf8))) ?? []
+    }
+
+    var thumbSizes: [ThumbSize] {
+        let json = api.invokeMethod("thumbSizes", withArguments: []).toString() ?? "[]"
+        return (try? JSONDecoder().decode([ThumbSize].self, from: Data(json.utf8))) ?? []
+    }
+
+    var thumbDefault: Int { Int(api.invokeMethod("thumbDefault", withArguments: []).toInt32()) }
+
+    /// Tile width that fills each row evenly, from the panel's own layout rule. 0 when the width is not known.
+    func tileWidth(for width: CGFloat, min: Int, gap: Int) -> CGFloat {
+        CGFloat(api.invokeMethod("tileWidth", withArguments: [Double(width), min, gap]).toDouble())
+    }
+
+    func setKey(_ key: String) {
+        api.invokeMethod("setKey", withArguments: [key])
+    }
+
+    func setTransparentOnly(_ on: Bool, source: String) {
+        api.invokeMethod("setTransparentOnly", withArguments: [on, source])
+    }
+
+    /// Keeps a result available after the next search, so its file can be fetched again.
+    func pin(_ id: String) {
+        api.invokeMethod("pin", withArguments: [id])
+    }
+
+    /// False for file types that are not worth loading as a larger preview (TIFF, BMP).
+    func previewable(_ url: URL) -> Bool {
+        api.invokeMethod("previewable", withArguments: [url.absoluteString]).toBool()
+    }
+
+    func cutoutName(for name: String) -> String {
+        api.invokeMethod("cutoutName", withArguments: [name]).toString() ?? "cutout.png"
     }
 
     func search(source: String, query: String, completion: @escaping (Result<ResultPage, Error>) -> Void) {

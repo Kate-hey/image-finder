@@ -7,7 +7,7 @@ body:
     id: build
     attributes:
       label: Image Finder build
-      placeholder: image-finder-final-cut-0.2-test.dmg
+      placeholder: image-finder-final-cut-0.3-test.dmg
     validations:
       required: true
   - type: dropdown
@@ -37,6 +37,10 @@ body:
         - label: 4. Drag to the timeline
         - label: 5. Drag to the browser
         - label: 6. Copy and paste
+        - label: 7. Preview and thumbnail size
+        - label: 8. Cut out
+        - label: 9. Add to library
+        - label: 10. Settings (save folder, remembered after a restart)
   - type: textarea
     id: notes
     attributes:

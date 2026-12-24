@@ -26,11 +26,21 @@ enum FinalCutPasteboard {
         }
     }
 
-    /// One still image as a 4 second clip.
-    static func fcpxml(for image: DownloadedImage, item: ImageResult) -> String {
+    /// Writes an FCPXML file that puts the image in an event named "Image Finder". Opening the
+    /// file with Final Cut Pro imports it into a library.
+    static func libraryFile(for image: DownloadedImage, item: ImageResult) throws -> URL {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("Image Finder import.fcpxml")
+        try fcpxml(for: image, item: item, event: "Image Finder").write(to: file, atomically: true, encoding: .utf8)
+        return file
+    }
+
+    /// One still image as a 4 second clip. With `event`, the clip sits in an event of that name.
+    static func fcpxml(for image: DownloadedImage, item: ImageResult, event: String? = nil) -> String {
         let title = escape(item.title)
         let credit = escape([item.title, item.author, item.license, item.source, item.pageUrl]
             .filter { !$0.isEmpty }.joined(separator: " | "))
+        let open = event.map { "<event name=\"" + escape($0) + "\">" } ?? ""
+        let close = event == nil ? "" : "</event>"
         return """
         <?xml version="1.0" encoding="UTF-8"?>
         <!DOCTYPE fcpxml>
@@ -41,10 +51,12 @@ enum FinalCutPasteboard {
                     <media-rep kind="original-media" src="\(escape(image.file.absoluteString))"/>
                 </asset>
             </resources>
+            \(open)
             <clip name="\(title)" duration="4s">
                 <note>\(credit)</note>
                 <video ref="r2" offset="0s" start="0s" duration="4s"/>
             </clip>
+            \(close)
         </fcpxml>
         """
     }

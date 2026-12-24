@@ -4,7 +4,7 @@
 // Exposes ImageFinder, which passes only strings and plain callbacks across to Swift.
 (function (root) {
   "use strict";
-  const AGENT = "ImageFinderFinalCut/0.2 (Final Cut Pro image search panel)";
+  const AGENT = "ImageFinderFinalCut/0.3 (Final Cut Pro image search panel)";
 
   root.fetch = function (url, options) {
     const headers = {};
@@ -26,10 +26,10 @@
     });
   };
 
-  // This version uses the sources that need no API key.
-  const providers = root.providersModule.select(["brave"]);
+  const providers = root.providersModule.select([]);
   const util = root.utilModule;
   let items = {};
+  const pinned = {};    // downloaded items, kept across searches so they can be fetched again
   let current = null;   // { provider, query, next, run }
   let run = 0;
 
@@ -59,8 +59,30 @@
   root.ImageFinder = {
     agent: AGENT,
     sources: function () {
-      return JSON.stringify(providers.map(function (p) { return { key: p.key, label: p.label }; }));
+      return JSON.stringify(providers.map(function (p) {
+        return { key: p.key, label: p.label, note: p.note || "", needsKey: !!p.needsKey,
+                 supportsTransparent: !!p.supportsTransparent };
+      }));
     },
+    setKey: function (key) {
+      providers.forEach(function (p) { if (p.setKey) p.setKey(key); });
+    },
+    // The filter applies only while the chosen source supports it, as in the Premiere panel.
+    setTransparentOnly: function (on, sourceKey) {
+      const chosen = providers.filter(function (p) { return p.key === sourceKey; })[0];
+      const apply = !!on && !!chosen && !!chosen.supportsTransparent;
+      providers.forEach(function (p) { if (p.setTransparentOnly) p.setTransparentOnly(apply); });
+    },
+    pin: function (id) { if (items[id]) pinned[id] = items[id]; },
+    thumbSizes: function () { return JSON.stringify(util.THUMB_SIZES); },
+    thumbDefault: function () { return util.THUMB_DEFAULT; },
+    // Tile width in px for a results area of this width, or 0 when the width is not known.
+    tileWidth: function (width, minTile, gap) {
+      const l = util.tileLayout(width, minTile, gap);
+      return l ? l.tile : 0;
+    },
+    previewable: function (url) { return util.previewable(url); },
+    cutoutName: function (name) { return util.cutoutName(name); },
     search: function (key, query, done) {
       const provider = providers.filter(function (p) { return p.key === key; })[0] || providers[0];
       items = {};
@@ -72,7 +94,7 @@
       load(current.next, done);
     },
     resolve: function (id, maxWidth, done) {
-      const item = items[id];
+      const item = items[id] || pinned[id];
       if (!item) { done("That result is no longer in the list", null); return; }
       item.resolve(maxWidth).then(function (url) {
         if (!url) throw new Error("The source gave no file address");

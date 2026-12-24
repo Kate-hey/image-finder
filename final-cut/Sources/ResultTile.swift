@@ -78,6 +78,10 @@ final class ResultTile: NSCollectionViewItem {
         view.toolTip = "\(item.title)\n\(item.source)\n\(item.license)"
         self.state = state
         guard let url = URL(string: item.thumb) else { return }
+        if url.isFileURL {               // a cutout made here: its thumbnail is the saved file
+            picture.image = NSImage(contentsOf: url)
+            return
+        }
         var request = URLRequest(url: url)
         request.setValue(agent, forHTTPHeaderField: "User-Agent")
         var task: URLSessionDataTask?

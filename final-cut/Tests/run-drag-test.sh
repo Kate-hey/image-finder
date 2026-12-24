@@ -7,7 +7,7 @@ rm -rf "$OUT"; mkdir -p "$OUT/js"
 cp ../src/providers.js ../src/util.js js/bridge.js "$OUT/js/"
 cp Tests/DragTest.swift "$OUT/main.swift"
 xcrun swiftc -swift-version 5 Sources/SearchEngine.swift Sources/Downloader.swift Sources/FinalCutPasteboard.swift \
-  Sources/ResultTile.swift Sources/FinderViewController.swift "$OUT/main.swift" -o "$OUT/DragTest"
+  Sources/Settings.swift Sources/Cutout.swift Sources/ResultTile.swift Sources/FinderViewController.swift "$OUT/main.swift" -o "$OUT/DragTest"
 status=0
 for answer in copy generic; do
   echo "== target answers $answer"

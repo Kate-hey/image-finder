@@ -33,6 +33,39 @@ enum SelfTest {
         }
     }
 
+    /// `ImageFinder --snapshot <folder>`: drives the panel through a search, a preview, a download
+    /// and a cutout, and saves a picture of it after each step. For checking the layout by eye.
+    static func snapshot(output: URL) -> Never {
+        let controller = FinderViewController()
+        let window = NSWindow(contentViewController: controller)
+        window.setContentSize(NSSize(width: 620, height: 720))
+        window.makeKeyAndOrderFront(nil)
+        func capture(_ name: String, after seconds: TimeInterval) {
+            RunLoop.main.run(until: Date().addingTimeInterval(seconds))
+            let view = controller.view
+            if let picture = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
+                view.cacheDisplay(in: view.bounds, to: picture)
+                try? picture.representation(using: .png, properties: [:])?
+                    .write(to: output.appendingPathComponent(name + ".png"))
+            }
+            print("\(name): \(controller.statusText)")
+        }
+        controller.search(for: "lighthouse")
+        capture("1-results", after: 15)
+        controller.perform("select")
+        capture("2-preview", after: 8)
+        controller.perform("download")
+        capture("3-downloaded", after: 20)
+        controller.perform("cutout")
+        capture("4-cutout", after: 30)
+        controller.perform("settings")
+        controller.perform("bigger")
+        capture("5-settings", after: 2)
+        window.setContentSize(NSSize(width: 460, height: 420))
+        capture("6-smallest", after: 2)
+        exit(0)
+    }
+
     private static func checkPasteboard(_ image: DownloadedImage, _ item: ImageResult) throws {
         let board = NSPasteboard.withUniqueName()
         defer { board.releaseGlobally() }

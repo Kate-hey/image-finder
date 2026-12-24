@@ -16,7 +16,7 @@ We do not run a server for Image Finder, and we do not collect, store, sell or s
 - Your Brave Search API key, if you enter one, stored in the same plugin storage. It is sent only to the Brave Search API.
 - Downloaded images, cutout PNGs, and the credits log (CREDITS.txt and image-finder-credits.json) in the download folder you use.
 
-The Final Cut Pro version stores no settings, searches or keys. It saves the images you download and a CREDITS.txt log in the Image Finder folder in your Movies folder. It has no Brave search, object cutout or Ko-fi link.
+The Final Cut Pro version (0.3 and later) stores the same kind of settings, your recent searches and your Brave Search API key, if you enter one, in the app's own preferences on your Mac. It saves the images you download, cutout PNGs and a CREDITS.txt log in the Image Finder folder in your Movies folder, or in the folder you choose. Its Cut out uses the subject detection built into macOS, so it downloads nothing from jsDelivr or Hugging Face. It has no Ko-fi link.
 
 You can delete these at any time by removing the files, clearing the fields in Settings, or uninstalling the plugin.
 
