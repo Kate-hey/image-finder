@@ -16,6 +16,11 @@ jobs:
         run: |
           mkdir -p ~/Movies/selftest
           "final-cut/build/Image Finder.app/Contents/MacOS/ImageFinder" --selftest lighthouse "$HOME/Movies/selftest"
+      - name: Internet Archive results download the image they show
+        timeout-minutes: 10
+        run: |
+          mkdir -p ~/Movies/selftest/match
+          "final-cut/build/Image Finder.app/Contents/MacOS/ImageFinder" --matchtest "$HOME/Movies/selftest/match" "beautiful nebula" "concert" "radio show"
       - name: Drag into another app's window
         timeout-minutes: 5
         run: ./final-cut/Tests/run-drag-test.sh

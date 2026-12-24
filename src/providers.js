@@ -158,23 +158,49 @@ const openverse = {
 
 // ---------------------------------------------------------------- Internet Archive
 
-const IA_OK = /^(jpeg|jpeg 2000|png|tiff|gif|jpg)$/i;
+const IA_OK = /^(jpeg|png|tiff|gif|jpg)$/i;
+const IA_PICTURE = /\.(jpe?g|jp2|jpx|j2k|png|gif|tiff?|bmp|webp|heic|psd)$/i;
+const IA_EXPAND_FILES = 10;  // items with at least this many files are listed image by image
+const IA_PER_ITEM = 10;      // images shown per item and page; the rest follow on later pages
 
-function pickArchiveFile(files) {
-  const usable = (files || []).filter(function (f) {
-    if (!f || !f.name) return false;
+// The separate images in an item, in the item's own order: [{ file, thumb }].
+// Copies the Archive made from an uploaded image (JPEG of a TIFF, thumbnails) count as that image.
+function archiveImages(files) {
+  const list = (files || []).filter(function (f) { return f && f.name && !/^history\//.test(f.name); });
+  const usable = list.filter(function (f) {
     if (/thumb/i.test(f.name)) return false;
     if (/^jpeg 2000$/i.test(f.format || "")) return false; // Premiere does not read JP2 stills
+    // Waveforms, spectrograms and frames made from sound or video files are not pictures of the item.
+    if (f.source !== "original" && f.original && !IA_PICTURE.test(f.original)) return false;
     return IA_OK.test(f.format || "") || /\.(jpe?g|png|gif|tiff?)$/i.test(f.name);
   });
-  if (!usable.length) return null;
-  usable.sort(function (a, b) {
-    const ao = a.source === "original" ? 1 : 0;
-    const bo = b.source === "original" ? 1 : 0;
-    if (ao !== bo) return bo - ao;
-    return (parseInt(b.size, 10) || 0) - (parseInt(a.size, 10) || 0);
+  const copies = {};           // "/" + upload name -> files made from it
+  list.forEach(function (f) { if (f.original) (copies["/" + f.original] = copies["/" + f.original] || []).push(f); });
+  const originals = {};
+  usable.forEach(function (f) { if (f.source === "original") originals["/" + f.name] = true; });
+  const seen = {};
+  const images = [];
+  usable.forEach(function (f) {
+    if (f.source !== "original" && f.original) {
+      // A copy of an upload that is itself usable, or a second copy of one that is not.
+      if (originals["/" + f.original] || seen["/" + f.original]) return;
+      seen["/" + f.original] = true;
+    }
+    const root = f.source !== "original" && f.original ? f.original : f.name;
+    const made = (copies["/" + root] || []).filter(function (c) { return c.name !== f.name; });
+    const small = made.filter(function (c) { return /^jpeg thumb$/i.test(c.format || ""); })[0] ||
+      made.filter(function (c) { return /\.(jpe?g|png|gif)$/i.test(c.name); })[0];
+    images.push({ file: f, thumb: small || f });
   });
-  return usable[0];
+  return images;
+}
+
+// The Archive's item picture is made from the first image, so that is the one to download.
+// (Checked live on 22 items with several images on 2026-12-24.) Uploads come before stray copies.
+function pickArchiveFile(files) {
+  const images = archiveImages(files);
+  const first = images.filter(function (i) { return i.file.source === "original"; })[0] || images[0];
+  return first ? first.file : null;
 }
 
 function archiveDownloadUrl(identifier, name) {
@@ -212,17 +238,77 @@ function parseArchive(data, page, rows) {
   return { items: items, next: more ? page + 1 : null };
 }
 
+// One result per image of an item, so each picture shown is the file that downloads.
+// Images whose file name has more of the search words come first.
+function splitArchiveItem(item, identifier, files, query) {
+  const words = String(query || "").toLowerCase().split(/[^a-z0-9\u00c0-\uffff]+/).filter(Boolean);
+  const score = function (name) {
+    const n = name.toLowerCase();
+    return words.filter(function (w) { return n.indexOf(w) !== -1; }).length;
+  };
+  return archiveImages(files).map(function (image, i) {
+    return { image: image, score: score(image.file.name), i: i };
+  }).sort(function (a, b) { return b.score - a.score || a.i - b.i; }).map(function (e) {
+    const name = e.image.file.name;
+    const base = name.split("/").pop().replace(/\.[A-Za-z0-9]+$/, "");
+    const url = archiveDownloadUrl(identifier, name);
+    const out = {};
+    Object.keys(item).forEach(function (k) { out[k] = item[k]; });
+    out.id = item.id + "/" + name;
+    out.title = base + " (" + item.title + ")";
+    out.thumb = archiveDownloadUrl(identifier, e.image.thumb.name);
+    out.pageUrl = item.pageUrl + "/" + name.split("/").map(encodeURIComponent).join("/");
+    out.resolve = function () { return Promise.resolve(url); };
+    return out;
+  });
+}
+
+// Replace each item that holds many files with its images. An item with none (videos filed as
+// images) is dropped. When the file list cannot be read the item stays as a single result.
+// Resolves to one list of results per item.
+function expandArchive(docs, items, query) {
+  return Promise.all(items.map(function (item, i) {
+    const d = docs[i];
+    if (!((parseInt(d.files_count, 10) || 0) >= IA_EXPAND_FILES)) return [item];
+    return getJson("https://archive.org/metadata/" + encodeURIComponent(d.identifier)).then(function (m) {
+      if (!m || !Array.isArray(m.files)) return [item];
+      const split = splitArchiveItem(item, d.identifier, m.files, query);
+      return split.length === 1 ? [item] : split;
+    }).catch(function () { return [item]; });
+  }));
+}
+
+// Show up to IA_PER_ITEM results of each list and hold the rest for the next page.
+// The cursor is a page number, or { page, held } while images are held (page null: no more pages).
+function archivePage(lists, nextPage) {
+  const items = [];
+  const held = [];
+  lists.forEach(function (l) {
+    l.slice(0, IA_PER_ITEM).forEach(function (it) { items.push(it); });
+    if (l.length > IA_PER_ITEM) held.push(l.slice(IA_PER_ITEM));
+  });
+  return { items: items, next: held.length ? { page: nextPage, held: held } : nextPage };
+}
+
 const archive = {
   key: "archive",
   label: "Internet Archive",
   note: "Searches items of type \"image\". Licensing is often not stated; check the source page.",
   search: function (query, cursor) {
-    const page = cursor || 1;
+    const held = (cursor && cursor.held) || [];
+    const page = cursor && cursor.held ? cursor.page : (cursor || 1);
+    if (page === null) return Promise.resolve(archivePage(held, null));
     const rows = 30;
     const url = "https://archive.org/advancedsearch.php?" + qs({
       q: "(" + query + ") AND mediatype:(image)", rows: rows, page: page, output: "json"
-    }) + "&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=creator&fl%5B%5D=licenseurl";
-    return getJson(url).then(function (d) { return parseArchive(d, page, rows); });
+    }) + "&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=creator&fl%5B%5D=licenseurl&fl%5B%5D=files_count";
+    return getJson(url).then(function (d) {
+      const out = parseArchive(d, page, rows);
+      const docs = (d && d.response && d.response.docs) || [];
+      return expandArchive(docs, out.items, query).then(function (lists) {
+        return archivePage(lists.concat(held), out.next);
+      });
+    });
   }
 };
 
@@ -336,6 +422,7 @@ module.exports = {
   list: [all].concat(sources),
   select: select,
   _test: {
+    archiveImages: archiveImages, archive: archive,
     interleave: interleave, makeAll: makeAll,
     qs: qs, stripHtml: stripHtml, parseCommons: parseCommons, parseOpenverse: parseOpenverse,
     parseArchive: parseArchive, pickArchiveFile: pickArchiveFile, archiveDownloadUrl: archiveDownloadUrl,

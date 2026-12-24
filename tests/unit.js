@@ -84,13 +84,54 @@ ok("util: transparency check for png, gif, webp, jpeg, bmp, tiff", () => {
     { name: "scan_thumb.jpg", format: "JPEG Thumb", source: "derivative", size: "100" }, { name: "scan.jp2", format: "JPEG 2000", source: "original", size: "9999999" },
     { name: "small.jpg", format: "JPEG", source: "original", size: "500" }, { name: "big photo.jpeg", format: "JPEG", source: "original", size: "70000" },
     { name: "deriv.png", format: "PNG", source: "derivative", size: "999999" }, { name: "meta.xml", format: "Metadata", source: "original" }]);
-  assert.strictEqual(f.name, "big photo.jpeg");
+  assert.strictEqual(f.name, "small.jpg", "the first image is the one the item picture shows, not the largest");
   assert.strictEqual(t.pickArchiveFile([{ name: "a.pdf", format: "PDF" }]), null);
   assert.strictEqual(t.archiveDownloadUrl("my-item", "dir/big photo (1).jpeg"), "https://archive.org/download/my-item/dir/big%20photo%20(1).jpeg");
   const ar = t.parseArchive({ response: { numFound: 61, docs: [{ identifier: "x1", title: ["T"], creator: ["A", "B"] }, { identifier: "x2" }] } }, 2, 30);
   assert.strictEqual(ar.next, 3); assert.strictEqual(ar.items[0].author, "A, B"); assert.strictEqual(ar.items[1].title, "x2");
   assert.strictEqual(t.parseArchive({ response: { numFound: 60, docs: [] } }, 2, 30).next, null);
   n++; console.log("ok  archive file pick, url, paging");
+
+  // An upload and the copies made from it are one image; a JP2 upload is represented by its JPEG copy.
+  const im = t.archiveImages([{ name: "a.jpg", format: "JPEG", source: "derivative", original: "a.tif" }, { name: "a.tif", format: "TIFF", source: "original" },
+    { name: "a_thumb.jpg", format: "JPEG Thumb", source: "derivative", original: "a.tif" }, { name: "b.jp2", format: "JPEG 2000", source: "original" },
+    { name: "b.jpg", format: "JPEG", source: "derivative", original: "b.jp2" }, { name: "b.png", format: "PNG", source: "derivative", original: "b.jp2" },
+    { name: "history/files/a.tif.~1~", format: "TIFF", source: "original" }, { name: "v.thumbs/v_000001.jpg", format: "Thumbnail", source: "derivative", original: "v.mp4" },
+    { name: "song.png", format: "PNG", source: "derivative", original: "song.mp3" }, { name: "song_spectrogram.png", format: "Spectrogram", source: "derivative", original: "song.mp3" }]);
+  assert.deepStrictEqual(im.map(i => i.file.name + ">" + i.thumb.name), ["a.tif>a_thumb.jpg", "b.jpg>b.png"]);
+
+  // An item with many images becomes one result per image; picture and download are the same file.
+  const files = [];
+  for (let i = 1; i <= 12; i++) {
+    const nm = (i === 12 ? "crab nebula" : "sky " + i);
+    files.push({ name: nm + ".jpg", format: "JPEG", source: "original", size: String(i) }, { name: nm + "_thumb.jpg", format: "JPEG Thumb", source: "derivative", original: nm + ".jpg" });
+  }
+  const realFetch = global.fetch;
+  const urls = [];
+  let metaOk = true;
+  global.fetch = async function (url) {
+    urls.push(url);
+    if (url.includes("advancedsearch")) return { ok: true, json: async () => ({ response: { numFound: 3, docs: [{ identifier: "one", title: "One", files_count: 7 }, { identifier: "col", title: "Set", files_count: 30 }, { identifier: "vid", title: "Video", files_count: 14 }] } }) };
+    if (!metaOk) return { ok: false, status: 503 };
+    return { ok: true, json: async () => ({ files: url.endsWith("/col") ? files : [{ name: "v.mp4", format: "MPEG4", source: "original" }] }) };
+  };
+  try {
+    const p1 = await t.archive.search("Crab", null);
+    assert.ok(urls[0].includes("files_count"));
+    assert.strictEqual(urls.length, 3, "small items need no extra request");
+    assert.strictEqual(p1.items.length, 11);   // One, then 10 of 12; the video item is dropped
+    assert.strictEqual(p1.items[1].title, "crab nebula (Set)", "file names matching the search come first");
+    assert.strictEqual(p1.items[1].thumb, "https://archive.org/download/col/crab%20nebula_thumb.jpg");
+    assert.strictEqual(await p1.items[1].resolve(), "https://archive.org/download/col/crab%20nebula.jpg");
+    assert.strictEqual(p1.items[1].pageUrl, "https://archive.org/details/col/crab%20nebula.jpg");
+    const p2 = await t.archive.search("Crab", p1.next);
+    assert.deepStrictEqual(p2.items.map(i => i.title), ["sky 10 (Set)", "sky 11 (Set)"]);
+    assert.strictEqual(p2.next, null);
+    assert.strictEqual(urls.length, 3, "held images need no request");
+    metaOk = false;
+    assert.deepStrictEqual((await t.archive.search("Crab", null)).items.map(i => i.id), ["archive:one", "archive:col", "archive:vid"]);
+  } finally { global.fetch = realFetch; }
+  n++; console.log("ok  archive items with many images");
 
   const br = t.parseBrave({ type: "images", results: [{ title: "PB", url: "https://a.com/p", source: "a.com", thumbnail: { src: "https://imgs.search.brave.com/t" }, properties: { url: "https://a.com/i.jpg", width: 1920, height: 1080 } }, { title: "nothumb" }] });
   assert.strictEqual(br.items.length, 1); assert.strictEqual(await br.items[0].resolve(), "https://a.com/i.jpg");

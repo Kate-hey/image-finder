@@ -1,4 +1,5 @@
 import AppKit
+import ImageIO
 
 /// `ImageFinder --selftest <query> <folder>`: searches each source for real, downloads one image,
 /// and checks both pasteboard forms. Final Cut itself is not involved. A source that refuses the
@@ -64,6 +65,75 @@ enum SelfTest {
         window.setContentSize(NSSize(width: 460, height: 420))
         capture("6-smallest", after: 2)
         exit(0)
+    }
+
+    /// `ImageFinder --matchtest <folder> <query>...`: for Internet Archive results of each query,
+    /// downloads the image and compares it with the thumbnail the result showed, by pixels.
+    /// Fails when the two pictures differ. A result that cannot be downloaded is counted and listed.
+    static func match(queries: [String], output: URL) -> Never {
+        do {
+            guard let scripts = Bundle.main.resourceURL?.appendingPathComponent("js") else { throw FinderError("No js folder") }
+            let engine = try SearchEngine(scripts: scripts)
+            let downloader = Downloader(engine: engine, folder: output)
+            var checked = 0
+            var bad = 0
+            var refused = 0
+            for query in queries {
+                let page = try wait { engine.search(source: "archive", query: query, completion: $0) }
+                print("\(query): \(page.items.count) results")
+                for item in page.items.prefix(40) {
+                    do {
+                        guard let address = URL(string: item.thumb) else { throw FinderError("No thumbnail address") }
+                        var request = URLRequest(url: address)
+                        request.setValue(engine.agent, forHTTPHeaderField: "User-Agent")
+                        let thumb: Data = try wait { done in
+                            engine.session.dataTask(with: request) { data, _, error in
+                                DispatchQueue.main.async { done(data.map { .success($0) } ?? .failure(error ?? FinderError("No data"))) }
+                            }.resume()
+                        }
+                        let image = try wait { downloader.download(item, completion: $0) }
+                        guard let small = pixels(CGImageSourceCreateWithData(thumb as CFData, nil)),
+                              let full = pixels(CGImageSourceCreateWithURL(image.file as CFURL, nil)) else {
+                            throw FinderError("Could not read the thumbnail or the file")
+                        }
+                        let difference = zip(small, full).reduce(0.0) { $0 + abs(Double($1.0) - Double($1.1)) } / Double(small.count) / 255
+                        checked += 1
+                        let same = difference < 0.1
+                        if !same { bad += 1 }
+                        print(String(format: "  %@ %.3f %@ -> %@", same ? "same" : "DIFFERENT", difference, item.pageUrl, image.file.lastPathComponent))
+                    } catch {
+                        refused += 1
+                        print("  NO DOWNLOAD \(item.pageUrl): \(error.localizedDescription)")
+                    }
+                }
+            }
+            print("MATCHTEST \(bad == 0 && checked > 0 ? "PASS" : "FAIL"): \(checked) compared, \(bad) wrong, \(refused) could not be downloaded")
+            exit(bad == 0 && checked > 0 ? 0 : 1)
+        } catch {
+            print("MATCHTEST FAIL: \(error.localizedDescription)")
+            exit(1)
+        }
+    }
+
+    /// The picture squeezed to 24 by 24 on white, the right way up, as RGBA bytes.
+    private static func pixels(_ source: CGImageSource?) -> [UInt8]? {
+        let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                        kCGImageSourceCreateThumbnailWithTransform: true,
+                                        kCGImageSourceThumbnailMaxPixelSize: 96]
+        guard let source, let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+        let side = 24
+        var bytes = [UInt8](repeating: 0, count: side * side * 4)
+        let drawn = bytes.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(data: buffer.baseAddress, width: side, height: side, bitsPerComponent: 8,
+                                          bytesPerRow: side * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+            context.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
+            context.fill(CGRect(x: 0, y: 0, width: side, height: side))
+            context.interpolationQuality = .high
+            context.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
+            return true
+        }
+        return drawn ? bytes : nil
     }
 
     private static func checkPasteboard(_ image: DownloadedImage, _ item: ImageResult) throws {

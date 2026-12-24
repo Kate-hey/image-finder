@@ -42,6 +42,9 @@ let app = NSApplication.shared
 if let flag = CommandLine.arguments.firstIndex(of: "--selftest") {
     let rest = CommandLine.arguments.dropFirst(flag + 1)
     SelfTest.run(query: rest.first ?? "lighthouse", output: URL(fileURLWithPath: rest.dropFirst().first ?? NSTemporaryDirectory()))
+} else if let flag = CommandLine.arguments.firstIndex(of: "--matchtest") {
+    let rest = Array(CommandLine.arguments.dropFirst(flag + 1))
+    SelfTest.match(queries: Array(rest.dropFirst()), output: URL(fileURLWithPath: rest.first ?? NSTemporaryDirectory()))
 } else if let flag = CommandLine.arguments.firstIndex(of: "--snapshot") {
     app.setActivationPolicy(.regular)
     SelfTest.snapshot(output: URL(fileURLWithPath: CommandLine.arguments.dropFirst(flag + 1).first ?? NSTemporaryDirectory()))

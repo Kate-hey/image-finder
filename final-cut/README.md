@@ -31,6 +31,8 @@ That builds the app on its own. To include the panel inside Final Cut:
 - `node Tests/bridge.js` checks the search bridge without a network.
 - `"build/Image Finder.app/Contents/MacOS/ImageFinder" --selftest lighthouse "$HOME/Movies/selftest"`
   searches each source for real and downloads one image from each.
+- `"build/Image Finder.app/Contents/MacOS/ImageFinder" --matchtest <folder> "beautiful nebula"`
+  downloads Internet Archive results for real and checks each file is the picture its thumbnail showed.
 - `"build/Image Finder.app/Contents/MacOS/ImageFinder" --snapshot <folder>` runs a search, a
   preview, a download and a cutout, and saves a picture of the panel after each step.
 - `Tests/run-drag-test.sh` drags an image into another app's window. It moves your mouse pointer.
