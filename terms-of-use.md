@@ -2,7 +2,7 @@
 
 Effective date: TODO
 
-Image Finder is provided free of charge by its author. By installing or using it you agree to these terms.
+Image Finder is provided free of charge by its author. Its source code is available under the [MIT License](LICENSE). By installing or using it you agree to these terms.
 
 1. **Images are not ours.** Image Finder helps you find images published by others. Each image remains subject to its own license and copyright. You are responsible for checking the license shown for each image (and on its source page) and for following it, including any attribution requirement. Web search results often carry no license information; treat them as all rights reserved unless you confirm otherwise.
 2. **Third-party services.** Searches use services run by others (Wikimedia Commons, Openverse, the Internet Archive, Brave Search, and the hosts of the images). Their terms apply to your use of them. If you use Brave Search, you supply your own API key and are responsible for its use and cost under Brave's terms.

@@ -100,6 +100,8 @@ To try the Premiere panel from source you need Node 18 or later and Adobe's UXP 
 
 `npm run release` builds the same folder I package for the downloads (in `dist/image-finder/`).
 
+The code is under the [MIT License](LICENSE), so you're free to use it, change it and share it. The images you find with it are not covered by that; each one keeps its own license (see above). The background removal model and the Transformers.js library it loads have their own licenses too.
+
 ## How this was made
 
 I came up with the idea for this panel and decided how it should work. Claude, Anthropic's AI model, wrote the code and helped me write this page. I've read through the code and tested the panel on my own machines. It's still a test build, so if something breaks or seems off, please let me know.
