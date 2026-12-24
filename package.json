@@ -1,0 +1,11 @@
+{
+  "name": "image-finder-premiere",
+  "version": "1.0.0",
+  "private": true,
+  "description": "UXP panel for Premiere Pro: search web images, download, drag or place on the timeline",
+  "scripts": {
+    "test": "node tests/unit.js && node tests/windows.js && node tests/cutout.js && node tests/panel.js && node tests/release.js",
+    "test:live": "node tests/live.js",
+    "release": "node scripts/build-release.js"
+  }
+}

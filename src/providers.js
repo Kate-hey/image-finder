@@ -1,0 +1,344 @@
+// Search providers. Each one exposes:
+//   search(query, cursor) -> Promise<{ items, next }>   (next is null when there are no more pages)
+// Each item has a resolve(maxWidth) -> Promise<url> that returns the file to download.
+// No Premiere or UXP specific code lives here, so this file can be tested in Node.
+
+// Wikimedia asks API clients to identify the app and give a way to reach its maintainer
+// (https://foundation.wikimedia.org/wiki/Policy:User-Agent_policy). Set APP_CONTACT to a
+// project URL or support address before distributing a build; it is empty until one exists.
+const APP_CONTACT = "";
+const UA_HEADERS = { "Api-User-Agent": "ImageFinderPremierePanel/1.0 (Premiere Pro image search panel" + (APP_CONTACT ? "; " + APP_CONTACT : "") + ")" };
+
+function qs(params) {
+  const parts = [];
+  Object.keys(params).forEach(function (k) {
+    const v = params[k];
+    if (v === undefined || v === null) return;
+    parts.push(encodeURIComponent(k) + "=" + encodeURIComponent(String(v)));
+  });
+  return parts.join("&");
+}
+
+function stripHtml(s) {
+  if (!s) return "";
+  return String(s)
+    .replace(/<[^>]*>/g, "")
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")              // last, so "&amp;lt;" stays the text "&lt;"
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+async function getJson(url, headers) {
+  const res = await fetch(url, headers ? { headers: headers } : undefined);
+  if (!res.ok) throw new Error("HTTP " + res.status + " from " + url.split("?")[0]);
+  return res.json();
+}
+
+// ---------------------------------------------------------------- Wikimedia Commons
+
+// Wikimedia only serves thumbnails at a fixed set of widths.
+const COMMONS_STEPS = [330, 500, 960, 1280, 1920, 3840];
+const COMMONS_DIRECT = ["image/jpeg", "image/png", "image/gif", "image/webp", "image/tiff"];
+const COMMONS_API = "https://commons.wikimedia.org/w/api.php";
+
+function commonsStep(maxWidth) {
+  for (let i = 0; i < COMMONS_STEPS.length; i++) {
+    if (COMMONS_STEPS[i] >= maxWidth) return COMMONS_STEPS[i];
+  }
+  return COMMONS_STEPS[COMMONS_STEPS.length - 1];
+}
+
+function parseCommons(data) {
+  const pages = (data && data.query && data.query.pages) || {};
+  const list = Object.keys(pages).map(function (k) { return pages[k]; });
+  list.sort(function (a, b) { return (a.index || 0) - (b.index || 0); });
+  const items = [];
+  list.forEach(function (p) {
+    const ii = p.imageinfo && p.imageinfo[0];
+    if (!ii || !ii.thumburl) return;
+    const meta = ii.extmetadata || {};
+    const val = function (k) { return meta[k] ? stripHtml(meta[k].value) : ""; };
+    const title = String(p.title || "").replace(/^File:/, "").replace(/\.[A-Za-z0-9]+$/, "");
+    const item = {
+      id: "commons:" + p.pageid,
+      source: "Wikimedia Commons",
+      sourceKey: "commons",
+      title: title,
+      thumb: ii.thumburl,
+      pageUrl: ii.descriptionurl || "",
+      author: val("Artist") || val("Credit"),
+      license: val("LicenseShortName") || "See source page",
+      licenseUrl: val("LicenseUrl"),
+      width: ii.width || 0,
+      height: ii.height || 0
+    };
+    item.resolve = function (maxWidth) {
+      const direct = COMMONS_DIRECT.indexOf(ii.mime) !== -1;
+      if (direct && (!maxWidth || ii.width <= maxWidth)) return Promise.resolve(ii.url);
+      // Ask Commons to render a scaled copy (also converts SVG and other formats to PNG or JPEG).
+      const w = commonsStep(maxWidth || 3840);
+      if (direct && ii.width <= w) return Promise.resolve(ii.url);
+      const url = COMMONS_API + "?" + qs({
+        action: "query", format: "json", origin: "*", titles: p.title,
+        prop: "imageinfo", iiprop: "url", iiurlwidth: w
+      });
+      return getJson(url, UA_HEADERS).then(function (d) {
+        const pg = d.query && d.query.pages;
+        const first = pg && pg[Object.keys(pg)[0]];
+        const info = first && first.imageinfo && first.imageinfo[0];
+        if (!info || !info.thumburl) throw new Error("Commons did not return a scaled image");
+        return info.thumburl;
+      });
+    };
+    items.push(item);
+  });
+  const next = data && data.continue && data.continue.gsroffset !== undefined ? data.continue.gsroffset : null;
+  return { items: items, next: next };
+}
+
+const commons = {
+  key: "commons",
+  label: "Commons",
+  note: "",
+  search: function (query, cursor) {
+    const url = COMMONS_API + "?" + qs({
+      action: "query", format: "json", origin: "*",
+      generator: "search", gsrsearch: query + " filetype:bitmap|drawing",
+      gsrnamespace: 6, gsrlimit: 30, gsroffset: cursor || 0,
+      prop: "imageinfo", iiprop: "url|size|mime|extmetadata", iiurlwidth: 330,
+      iiextmetadatafilter: "LicenseShortName|LicenseUrl|Artist|Credit"
+    });
+    return getJson(url, UA_HEADERS).then(parseCommons);
+  }
+};
+
+// ---------------------------------------------------------------- Openverse
+
+function parseOpenverse(data, page) {
+  const items = ((data && data.results) || []).map(function (r) {
+    let lic = r.license ? ("CC " + String(r.license).toUpperCase()) : "See source page";
+    if (r.license === "cc0") lic = "CC0";
+    if (r.license === "pdm") lic = "Public Domain Mark";
+    if (r.license_version && r.license !== "cc0" && r.license !== "pdm") lic += " " + r.license_version;
+    const item = {
+      id: "openverse:" + r.id,
+      source: "Openverse" + (r.source ? " (" + r.source + ")" : ""),
+      sourceKey: "openverse",
+      title: r.title || "Untitled",
+      thumb: r.thumbnail || r.url,
+      pageUrl: r.foreign_landing_url || "",
+      author: r.creator || "",
+      license: lic,
+      licenseUrl: r.license_url || "",
+      width: r.width || 0,
+      height: r.height || 0
+    };
+    item.resolve = function () { return Promise.resolve(r.url); };
+    return item;
+  });
+  const more = data && data.page_count && page < data.page_count;
+  return { items: items, next: more ? page + 1 : null };
+}
+
+const openverse = {
+  key: "openverse",
+  label: "Openverse",
+  note: "",
+  search: function (query, cursor) {
+    const page = cursor || 1;
+    const url = "https://api.openverse.org/v1/images/?" + qs({ q: query, page: page, page_size: 20 });
+    return getJson(url).then(function (d) { return parseOpenverse(d, page); });
+  }
+};
+
+// ---------------------------------------------------------------- Internet Archive
+
+const IA_OK = /^(jpeg|jpeg 2000|png|tiff|gif|jpg)$/i;
+
+function pickArchiveFile(files) {
+  const usable = (files || []).filter(function (f) {
+    if (!f || !f.name) return false;
+    if (/thumb/i.test(f.name)) return false;
+    if (/^jpeg 2000$/i.test(f.format || "")) return false; // Premiere does not read JP2 stills
+    return IA_OK.test(f.format || "") || /\.(jpe?g|png|gif|tiff?)$/i.test(f.name);
+  });
+  if (!usable.length) return null;
+  usable.sort(function (a, b) {
+    const ao = a.source === "original" ? 1 : 0;
+    const bo = b.source === "original" ? 1 : 0;
+    if (ao !== bo) return bo - ao;
+    return (parseInt(b.size, 10) || 0) - (parseInt(a.size, 10) || 0);
+  });
+  return usable[0];
+}
+
+function archiveDownloadUrl(identifier, name) {
+  return "https://archive.org/download/" + encodeURIComponent(identifier) + "/" +
+    name.split("/").map(encodeURIComponent).join("/");
+}
+
+function parseArchive(data, page, rows) {
+  const resp = (data && data.response) || {};
+  const items = (resp.docs || []).map(function (d) {
+    const creator = Array.isArray(d.creator) ? d.creator.join(", ") : (d.creator || "");
+    const item = {
+      id: "archive:" + d.identifier,
+      source: "Internet Archive",
+      sourceKey: "archive",
+      title: Array.isArray(d.title) ? d.title[0] : (d.title || d.identifier),
+      thumb: "https://archive.org/services/img/" + encodeURIComponent(d.identifier),
+      pageUrl: "https://archive.org/details/" + encodeURIComponent(d.identifier),
+      author: creator,
+      license: d.licenseurl ? "See license link" : "Not stated (check source)",
+      licenseUrl: d.licenseurl || "",
+      width: 0,
+      height: 0
+    };
+    item.resolve = function () {
+      return getJson("https://archive.org/metadata/" + encodeURIComponent(d.identifier)).then(function (m) {
+        const f = pickArchiveFile(m.files);
+        if (!f) throw new Error("This archive item has no JPEG, PNG, GIF or TIFF file");
+        return archiveDownloadUrl(d.identifier, f.name);
+      });
+    };
+    return item;
+  });
+  const more = (resp.numFound || 0) > page * rows;
+  return { items: items, next: more ? page + 1 : null };
+}
+
+const archive = {
+  key: "archive",
+  label: "Internet Archive",
+  note: "Searches items of type \"image\". Licensing is often not stated; check the source page.",
+  search: function (query, cursor) {
+    const page = cursor || 1;
+    const rows = 30;
+    const url = "https://archive.org/advancedsearch.php?" + qs({
+      q: "(" + query + ") AND mediatype:(image)", rows: rows, page: page, output: "json"
+    }) + "&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=creator&fl%5B%5D=licenseurl";
+    return getJson(url).then(function (d) { return parseArchive(d, page, rows); });
+  }
+};
+
+// ---------------------------------------------------------------- Brave Search (official API, needs your own key)
+
+let braveKey = "";
+
+function parseBrave(data) {
+  const items = ((data && data.results) || []).map(function (r, i) {
+    const props = r.properties || {};
+    const item = {
+      id: "brave:" + i + ":" + String(props.url || r.url || "").slice(-40),
+      source: "Brave Search" + (r.source ? " (" + r.source + ")" : ""),
+      sourceKey: "brave",
+      title: r.title || "Untitled",
+      thumb: (r.thumbnail && r.thumbnail.src) || props.url,
+      pageUrl: r.url || "",
+      author: r.source || "",
+      license: "Unknown (check source)",
+      licenseUrl: "",
+      width: props.width || 0,
+      height: props.height || 0
+    };
+    item.resolve = function () { return Promise.resolve(props.url); };
+    return item;
+  }).filter(function (it) { return !!it.thumb; });
+  return { items: items, next: null };
+}
+
+const brave = {
+  key: "brave",
+  label: "Brave (web)",
+  needsKey: true,
+  note: "General web results through the official Brave Search API. Needs your own API key; results carry no license information.",
+  setKey: function (k) { braveKey = String(k || "").trim(); },
+  hasKey: function () { return !!braveKey; },
+  search: async function (query) {
+    if (!braveKey) throw new Error("Enter a Brave Search API key first");
+    const url = "https://api.search.brave.com/res/v1/images/search?" + qs({ q: query, count: 60, safesearch: "strict" });
+    const res = await fetch(url, { headers: { "Accept": "application/json", "X-Subscription-Token": braveKey } });
+    if (res.status === 401 || res.status === 403) throw new Error("Brave rejected the API key");
+    if (res.status === 400) throw new Error("Brave returned HTTP 400; image search may not be included in your plan");
+    if (res.status === 429) throw new Error("Brave rate limit reached");
+    if (!res.ok) throw new Error("HTTP " + res.status + " from Brave Search");
+    return parseBrave(await res.json());
+  }
+};
+
+// ---------------------------------------------------------------- All sources at once
+
+// Take one item from each list in turn, so every source shows up near the top.
+function interleave(lists) {
+  const out = [];
+  let longest = 0;
+  lists.forEach(function (l) { if (l.length > longest) longest = l.length; });
+  for (let i = 0; i < longest; i++) {
+    lists.forEach(function (l) { if (i < l.length) out.push(l[i]); });
+  }
+  return out;
+}
+
+// A provider that queries several others together. Its cursor is an object { providerKey: cursor }
+// holding only the sources that still have pages. A source that fails is reported in `failed`
+// ([{ label, message }]) and dropped from the following pages; the search only rejects when
+// every source failed. Sources that need a key are skipped until one is set.
+function makeAll(sources) {
+  return {
+    key: "all",
+    label: "All",
+    note: "",
+    isAll: true,
+    search: async function (query, cursor) {
+      const first = cursor === null || cursor === undefined;
+      const active = sources.filter(function (p) {
+        if (p.needsKey && !p.hasKey()) return false;
+        return first || Object.prototype.hasOwnProperty.call(cursor, p.key);
+      });
+      const settled = await Promise.all(active.map(function (p) {
+        return Promise.resolve()
+          .then(function () { return p.search(query, first ? null : cursor[p.key]); })
+          .then(function (out) { return { p: p, out: out }; },
+                function (e) { return { p: p, error: (e && e.message) ? e.message : String(e) }; });
+      }));
+      const lists = [];
+      const failed = [];
+      const next = {};
+      let more = false;
+      settled.forEach(function (r) {
+        if (r.error !== undefined) { failed.push({ label: r.p.label, message: r.error }); return; }
+        lists.push(r.out.items);
+        if (r.out.next !== null && r.out.next !== undefined) { next[r.p.key] = r.out.next; more = true; }
+      });
+      if (active.length && failed.length === active.length) {
+        throw new Error(failed.map(function (f) { return f.label + ": " + f.message; }).join("; "));
+      }
+      return { items: interleave(lists), next: more ? next : null, failed: failed };
+    }
+  };
+}
+
+const sources = [commons, openverse, archive, brave];
+const all = makeAll(sources);
+
+// The source list without the given provider keys, with an "All" entry that covers only those left.
+function select(omit) {
+  const kept = sources.filter(function (p) { return (omit || []).indexOf(p.key) === -1; });
+  return [makeAll(kept)].concat(kept);
+}
+
+module.exports = {
+  list: [all].concat(sources),
+  select: select,
+  _test: {
+    interleave: interleave, makeAll: makeAll,
+    qs: qs, stripHtml: stripHtml, parseCommons: parseCommons, parseOpenverse: parseOpenverse,
+    parseArchive: parseArchive, pickArchiveFile: pickArchiveFile, archiveDownloadUrl: archiveDownloadUrl,
+    parseBrave: parseBrave, commonsStep: commonsStep
+  }
+};

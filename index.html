@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <div id="top" class="top">
+      <div class="row">
+        <input id="query" class="input grow" type="text" placeholder="Search images, e.g. Macintosh PowerBook 170">
+        <div id="go" class="btn lit" role="button" tabindex="0">Search</div>
+      </div>
+
+      <div class="row options">
+        <select id="source" class="input"></select>
+        <div id="dlbtn" class="btn toggle" role="button" tabindex="0">Downloaded (0)</div>
+        <div id="settingsbtn" class="btn toggle" role="button" tabindex="0">Settings</div>
+      </div>
+
+      <div id="viewrow" class="row">
+        <div id="transrow" class="hidden">
+          <div id="transcheck" class="check" role="checkbox" tabindex="0"><div id="transparent" class="box"></div><div class="check-label">Transparent only</div></div>
+        </div>
+        <div class="grow-space"></div>
+        <div class="step-label">Thumbnails</div>
+        <div class="stepper">
+          <div id="tsmaller" class="step-btn" role="button" tabindex="0" title="Smaller thumbnails">&#8722;</div>
+          <div id="tsize" class="step-val">M</div>
+          <div id="tbigger" class="step-btn" role="button" tabindex="0" title="Larger thumbnails">+</div>
+        </div>
+      </div>
+
+      <div id="settings" class="hidden">
+        <div class="card">
+          <div class="card-title">Settings</div>
+          <div class="field">
+            <div class="field-label">Download Size</div>
+            <div class="field-body">
+              <select id="size" class="input grow">
+                <option value="1920">Up to 1920 px</option>
+                <option value="3840" selected>Up to 3840 px</option>
+                <option value="0">Original</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <div class="field-label">Save Images To</div>
+            <div class="field-body">
+              <select id="foldermode" class="input grow">
+                <option value="project" selected>Project folder / imageFinder</option>
+                <option value="custom">Custom folder</option>
+              </select>
+              <div id="pick" class="btn after" role="button" tabindex="0">Save to…</div>
+            </div>
+          </div>
+          <div id="folder" class="folder"></div>
+          <div class="field">
+            <div class="field-label">Cutout Model</div>
+            <div class="field-body">
+              <select id="cutmodel" class="input grow"></select>
+            </div>
+          </div>
+          <div class="field">
+            <div class="field-label"></div>
+            <div id="trimrow" class="check" role="checkbox" tabindex="0"><div id="trim" class="box"></div><div class="check-label">Trim cutouts to the object</div></div>
+          </div>
+          <div id="keyrow" class="field last">
+            <div class="field-label">Brave API Key</div>
+            <div class="field-body">
+              <input id="key" class="input grow" type="password" placeholder="Paste key">
+              <div id="savekey" class="btn" role="button" tabindex="0">Save key</div>
+            </div>
+          </div>
+          <div id="supportrow" class="field last hidden">
+            <div class="field-label">Support</div>
+            <div class="field-body">
+              <div id="support" class="btn" role="button" tabindex="0">Support on Ko-fi</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="scroller">
+      <div id="recent" class="recent hidden"></div>
+      <div id="note" class="note"></div>
+      <div id="empty" class="empty"></div>
+      <div id="results" class="tiles"></div>
+      <div id="downloads" class="tiles hidden"></div>
+      <div class="row center"><div id="more" class="btn hidden" role="button" tabindex="0">Load more</div></div>
+    </div>
+
+    <div id="detail" class="hidden">
+      <div class="card">
+        <div id="preview" class="preview" title="Double-click to download"><img id="pv-img" draggable="false"></div>
+        <div class="d-head">
+          <div id="d-title" class="d-title"></div>
+          <div id="close" class="d-close" role="button" tabindex="0" title="Close">&#215;</div>
+        </div>
+        <div id="d-meta" class="d-meta"></div>
+        <div class="place-row">
+          <select id="track" class="input" title="Video track">
+            <option value="0">V1</option>
+            <option value="1" selected>V2</option>
+            <option value="2">V3</option>
+            <option value="3">V4</option>
+            <option value="4">V5</option>
+          </select>
+          <select id="mode" class="input" title="Overwrite, or insert and ripple">
+            <option value="overwrite" selected>Overwrite</option>
+            <option value="insert">Insert</option>
+          </select>
+          <div id="place" class="run-btn" role="button" tabindex="0">Place at playhead</div>
+        </div>
+        <div class="action-row">
+          <div id="download" class="btn lit wide" role="button" tabindex="0" title="Save the image without placing it">Download</div>
+          <div id="tobin" class="btn wide" role="button" tabindex="0" title="Add to the Image Finder bin">Add to bin</div>
+          <div id="cutout" class="btn wide" role="button" tabindex="0" title="Cut out object: remove the background">Cut out</div>
+          <div id="open" class="btn wide" role="button" tabindex="0" title="Open the source page in your browser">Source</div>
+        </div>
+        <div id="cutview" class="hidden"></div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <div id="status">Ready.</div>
+      <div id="folderwarn" class="hidden"></div>
+    </div>
+  </div>
+  <script src="index.js"></script>
+</body>
+</html>

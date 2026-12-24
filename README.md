@@ -81,6 +81,24 @@ Image Finder shows the license each site reports, but the images belong to the p
 
 No accounts, no analytics, no tracking. Your searches go straight from your computer to the sites you choose. The details are in the [privacy policy](privacy-policy.md) and [terms of use](terms-of-use.md).
 
+## Source code
+
+The Premiere panel's source is in this repo, so you can see exactly what it does or build it yourself. It's plain JavaScript with no dependencies.
+
+- `manifest.json`, `index.html`, `index.js`, `styles.css`: the panel itself
+- `src/`: search sources, file handling, Premiere import and timeline placement
+- `cutout/`: the page that runs background removal on your computer
+- `tests/`: tests that run in Node with Premiere stubbed out
+- `scripts/build-release.js`: makes the folder that gets packaged as the `.ccx`
+
+To try it from source you need Node 18 or later and Adobe's UXP Developer Tool:
+
+1. Run `npm test` to check everything passes.
+2. In Premiere, turn on Settings > Plugins > Enable Developer Mode and restart Premiere.
+3. In UXP Developer Tool, click Add Plugin, choose `manifest.json` from this folder, then click Load.
+
+`npm run release` builds the same folder I package for the downloads (in `dist/image-finder/`).
+
 ## How this was made
 
 I came up with the idea for this panel and decided how it should work. Claude, Anthropic's AI model, wrote the code and helped me write this page. I've read through the code and tested the panel on my own machines. It's still a test build, so if something breaks or seems off, please let me know.

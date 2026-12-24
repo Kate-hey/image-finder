@@ -1,0 +1,345 @@
+/*
+  Image Finder panel styles, following panel-style-guide.md (Premiere panel style guide).
+
+  Palette (literal hex on purpose, no variables):
+    Surfaces   panel #1d1d1d  card #242426  well #161618  inset #1b1b1d  chip off #1a1a1c
+    Lines      line #303034  card top edge #3b3b40  input border #37373c  input hover #4a4a51
+    Text       bright #f2f2f5  input #e8e8ec  text #d4d4d8  label #b9b9c0  dim #8e8e96
+               faint #8a8a92 (lowest readable)  disabled #6b6b73
+    Accent     #3cc4ff  high #9be4ff  hover #6fd6ff  top edge #8fdcff  pressed #1f9df0
+               lit #1c4a61  lit gradient #24607d to #173d51  lit border #2f7fa3
+               focus fill #2a3a43  lit text #eafaff  on-accent text #03202f
+               focus ring rgba(60, 196, 255, 0.55)
+    Status     ok #5fd08a  warning #e0b04f  error #f0706b
+
+  UXP rules kept here: flexbox only, no gap (margins instead), no transitions, no
+  text-transform, every gradient has a background-color first, box-shadow only for
+  focus rings (needs the boxShadow feature flag in manifest.json).
+*/
+
+html { height: 100%; }
+body {
+  height: 100%;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  font-family: "Adobe Clean", "Segoe UI", -apple-system, "Helvetica Neue", sans-serif;
+  font-size: 14px;
+  color: #d4d4d8;
+  background-color: #1d1d1d;
+}
+
+/* ---------------------------------------------------------------- layout */
+
+#app { display: flex; flex-direction: column; height: 100%; box-sizing: border-box; }
+#app > div { flex-shrink: 0; }
+
+/* Fixed header: search, source and view controls, Settings. Never scrolls. */
+.top { padding: 9px 10px 0 10px; border-bottom: 1px solid #303034; }
+
+/* Only the results column scrolls; the header, selected-image card and status stay in view. */
+#app > #scroller {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 10px 10px 2px 10px;
+}
+
+.row { display: flex; flex-direction: row; align-items: center; margin-bottom: 8px; }
+.row.center { justify-content: center; }
+
+/* ---------------------------------------------------------------- cards */
+
+.card {
+  margin: 0 10px 8px 10px;
+  padding: 10px;
+  background-color: #242426;
+  border: 1px solid #303034;
+  border-top-color: #3b3b40;
+  border-radius: 6px;
+}
+.card-title { margin-bottom: 8px; font-size: 13px; font-weight: 600; color: #d4d4d8; }
+
+/* Settings sits inside the header, which already has side padding. */
+#settings .card { margin: 0 0 8px 0; }
+
+/* ---------------------------------------------------------------- fields */
+
+.field { display: flex; flex-direction: row; align-items: center; margin-bottom: 7px; }
+.field.last { margin-bottom: 0; }
+.field-label { width: 126px; flex-shrink: 0; font-size: 13px; color: #b9b9c0; }
+.field-body { flex: 1; display: flex; flex-direction: row; align-items: center; min-width: 0; }
+
+.quiet-line { font-size: 13px; color: #8a8a92; }
+.folder { margin: 0 0 7px 126px; overflow: hidden; word-break: break-all; font-size: 13px; color: #8a8a92; }
+
+/* ---------------------------------------------------------------- inputs and selects */
+
+.input {
+  box-sizing: border-box;
+  height: 30px;
+  padding: 0 7px;
+  font-size: 14px;
+  color: #e8e8ec;
+  background-color: #161618;
+  border: 1px solid #37373c;
+  border-radius: 4px;
+}
+.input:hover { border-color: #4a4a51; }
+.input:focus { outline: none; border-color: #3cc4ff; box-shadow: 0 0 0 2px rgba(60, 196, 255, 0.55); }
+.input.grow { flex: 1; min-width: 0; }
+#query { margin-right: 6px; }
+#source { flex: 1; min-width: 0; margin-bottom: 8px; }
+#key { margin-right: 6px; }
+
+/* ---------------------------------------------------------------- buttons (div role="button") */
+
+/* Secondary */
+.btn {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 11px;
+  font-size: 14px;
+  color: #d4d4d8;
+  white-space: nowrap;
+  cursor: pointer;
+  background-color: #2d2d31;
+  background-image: linear-gradient(180deg, #333338, #29292d);
+  border: 1px solid #3d3d43;
+  border-top-color: #4b4b52;
+  border-radius: 4px;
+}
+.btn:hover { color: #ffffff; border-color: #5a5a63; }
+.btn:active { background-color: #252529; background-image: none; }
+.btn:focus { outline: none; border-color: #3cc4ff; box-shadow: 0 0 0 2px rgba(60, 196, 255, 0.55); }
+.btn.disabled { color: #6b6b73; border-color: #303034; background-image: none; cursor: default; }
+
+/* Card primary: lit gradient */
+.btn.lit {
+  color: #eafaff;
+  background-color: #1c4a61;
+  background-image: linear-gradient(180deg, #24607d, #173d51);
+  border-color: #2f7fa3;
+}
+.btn.lit:hover { color: #eafaff; border-color: #3cc4ff; }
+.btn.lit:active { background-color: #173d51; background-image: none; }
+
+/* Toggle buttons (Downloaded, Settings) in the selected state use the lit look with 600 text. */
+.btn.toggle { margin-left: 6px; margin-bottom: 8px; }
+.btn.toggle.on {
+  color: #eafaff;
+  font-weight: 600;
+  background-color: #1c4a61;
+  background-image: linear-gradient(180deg, #24607d, #173d51);
+  border-color: #2f7fa3;
+}
+
+/* Panel primary, one per panel: flat accent fill, no gradient. */
+.run-btn {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #03202f;
+  white-space: nowrap;
+  cursor: pointer;
+  background-color: #3cc4ff;
+  border: 1px solid #3cc4ff;
+  border-top-color: #8fdcff;
+  border-radius: 4px;
+}
+.run-btn:hover { background-color: #6fd6ff; border-color: #6fd6ff; }
+.run-btn:active { background-color: #1f9df0; border-color: #1f9df0; }
+.run-btn:focus { outline: none; box-shadow: 0 0 0 2px #ffffff; }
+
+.btn.wide { flex: 1; }
+.btn.after, .run-btn.after { margin-left: 6px; }
+
+/* ---------------------------------------------------------------- checkbox rows */
+
+.check { display: flex; flex-direction: row; align-items: center; cursor: pointer; }
+.check .box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-right: 8px;
+  font-size: 12px;
+  color: #03202f;
+  background-color: #161618;
+  border: 1px solid #4a4a51;
+  border-radius: 3px;
+}
+.check .box.on { background-color: #3cc4ff; border-color: #6fd6ff; }
+.check .check-label { font-size: 13px; color: #b9b9c0; }
+.check:hover .check-label { color: #e8e8ec; }
+.check:focus { outline: none; }
+.check:focus .box { border-color: #3cc4ff; }
+.check:focus .check-label { color: #9be4ff; }
+
+/* ---------------------------------------------------------------- thumbnail size stepper */
+
+.grow-space { flex: 1; }
+.step-label { margin-right: 8px; font-size: 13px; color: #b9b9c0; }
+.stepper { display: flex; flex-direction: row; align-items: center; }
+.step-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 26px;
+  box-sizing: border-box;
+  font-size: 15px;
+  color: #d4d4d8;
+  cursor: pointer;
+  background-color: #2d2d31;
+  border: 1px solid #3d3d43;
+  border-top-color: #4b4b52;
+}
+#tsmaller { border-radius: 4px 0 0 4px; }
+#tbigger { border-radius: 0 4px 4px 0; }
+.step-btn:hover { color: #ffffff; border-color: #5a5a63; }
+.step-btn:active { background-color: #252529; }
+.step-btn:focus { outline: none; border-color: #3cc4ff; box-shadow: 0 0 0 2px rgba(60, 196, 255, 0.55); }
+.step-btn.disabled { color: #55555c; border-color: #303034; cursor: default; }
+.step-val {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 26px;
+  box-sizing: border-box;
+  font-size: 13px;
+  font-weight: 600;
+  color: #f2f2f5;
+  background-color: #161618;
+  border-top: 1px solid #37373c;
+  border-bottom: 1px solid #37373c;
+}
+
+/* ---------------------------------------------------------------- recent searches (chips) */
+
+.recent { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; margin-bottom: 4px; }
+.recent .chip-label { margin: 0 6px 4px 0; font-size: 13px; color: #8a8a92; }
+.chip {
+  padding: 4px 10px;
+  margin: 0 4px 4px 0;
+  font-size: 13px;
+  color: #9a9aa2;
+  cursor: pointer;
+  background-color: #1a1a1c;
+  border: 1px solid #38383d;
+  border-radius: 12px;
+}
+.chip:hover { color: #e8e8ec; border-color: #4a4a51; }
+.chip:focus { outline: none; border-color: #9be4ff; box-shadow: 0 0 0 1px #9be4ff; }
+
+/* ---------------------------------------------------------------- notes and empty state */
+
+.note { margin-bottom: 8px; font-size: 13px; color: #8a8a92; }
+.empty { padding: 18px 6px; font-size: 13px; color: #8a8a92; text-align: center; }
+
+/* ---------------------------------------------------------------- tiles */
+
+.tiles { display: flex; flex-direction: row; flex-wrap: wrap; }
+/* Padding 3 px and border 2 px per side match TILE_CHROME in index.js. */
+.tile {
+  box-sizing: border-box;
+  width: 148px;
+  margin: 0 6px 6px 0;
+  padding: 3px;
+  cursor: pointer;
+  background-color: #242426;
+  border: 2px solid #303034;
+  border-radius: 4px;
+}
+.tile:hover { border-color: #4a4a51; }
+.tile.loading { border-color: #2f7fa3; }
+.tile.ready { border-color: #5fd08a; }
+.tile.failed { border-color: #f0706b; }
+.tile.selected { border-color: #3cc4ff; background-color: #2a3a43; }
+/* The panel script sets the tile and thumbnail sizes so rows fill the panel width; these are the defaults. */
+.thumb {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  width: 138px;
+  height: 94px;
+  overflow: hidden;
+  background-color: #161618;
+  border-radius: 3px;
+}
+.thumb img { width: 138px; }
+.t-title { margin-top: 4px; height: 18px; overflow: hidden; white-space: nowrap; font-size: 13px; color: #d4d4d8; }
+.t-meta { height: 16px; overflow: hidden; white-space: nowrap; font-size: 12px; color: #8e8e96; }
+.t-state { height: 16px; overflow: hidden; white-space: nowrap; font-size: 12px; color: #5fd08a; }
+.tile.loading .t-state { color: #9be4ff; }
+.tile.failed .t-state { color: #f0706b; }
+
+#more { margin: 4px 0 8px 0; }
+
+/* ---------------------------------------------------------------- selected image card */
+
+#detail { margin-top: 8px; }
+/* Preview of the selected result. Its height and the image size are set from index.js (sizePreview). */
+.preview {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  height: 160px;
+  margin-bottom: 8px;
+  overflow: hidden;
+  cursor: pointer;
+  background-color: #161618;
+  border-radius: 3px;
+}
+.d-head { display: flex; flex-direction: row; align-items: center; }
+.d-title { flex: 1; min-width: 0; height: 20px; overflow: hidden; white-space: nowrap; font-size: 14px; font-weight: 600; color: #f2f2f5; }
+.d-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 20px;
+  margin-left: 6px;
+  flex-shrink: 0;
+  font-size: 17px;
+  color: #8e8e96;
+  cursor: pointer;
+  border-radius: 3px;
+}
+.d-close:hover { color: #ffffff; }
+.d-close:focus { outline: none; box-shadow: 0 0 0 2px rgba(60, 196, 255, 0.55); }
+.d-meta { height: 17px; margin-bottom: 4px; overflow: hidden; white-space: nowrap; font-size: 12px; color: #8e8e96; }
+/* Track, edit mode and Place share one line. In a narrow panel Place wraps to its own line
+   instead of being cut off. Each item carries its own bottom margin so wrapped lines are spaced. */
+.place-row { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; }
+.place-row .input { height: 28px; margin: 0 6px 6px 0; }
+#track { width: 62px; flex-shrink: 0; }
+#mode { width: 104px; flex-shrink: 0; }
+#place { flex: 1 1 132px; box-sizing: border-box; height: 28px; margin-bottom: 6px; padding: 0 8px; font-size: 14px; }
+/* Four equal buttons fit one line from 360 px up and wrap to two lines below that. The row's
+   negative right margin and the card's smaller bottom padding cancel the buttons' own margins. */
+#detail .card { padding-bottom: 4px; }
+.action-row { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; margin-right: -6px; }
+.action-row .btn.wide { flex: 1 1 70px; box-sizing: border-box; height: 24px; margin: 0 6px 6px 0; padding: 0 3px; font-size: 13px; }
+#cutview { margin-bottom: 6px; }
+
+/* ---------------------------------------------------------------- status line */
+
+.footer { padding: 0 10px 8px 10px; }
+#status { font-size: 13px; color: #b9b9c0; }
+#status.error { color: #f0706b; }
+#folderwarn { margin-top: 4px; font-size: 13px; color: #e0b04f; }
+
+/* Last so it wins over any display value set above. */
+.hidden { display: none; }
