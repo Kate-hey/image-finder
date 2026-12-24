@@ -1,0 +1,46 @@
+name: Final Cut Pro test report
+description: Send me your results from the Final Cut Pro quick test (FINAL-CUT.md)
+title: "Final Cut test report: macOS <version>, Final Cut <version>"
+labels: ["test report"]
+body:
+  - type: input
+    id: build
+    attributes:
+      label: Image Finder build
+      placeholder: image-finder-final-cut-0.2-test.dmg
+    validations:
+      required: true
+  - type: dropdown
+    id: chip
+    attributes:
+      label: Mac chip
+      options:
+        - Apple silicon
+        - Intel
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: macOS and Final Cut Pro versions
+      placeholder: macOS 26.6, Final Cut Pro 13.0
+    validations:
+      required: true
+  - type: checkboxes
+    id: quick
+    attributes:
+      label: Quick test (tick the items that passed)
+      options:
+        - label: 1. Install
+        - label: 2. Search
+        - label: 3. Download
+        - label: 4. Drag to the timeline
+        - label: 5. Drag to the browser
+        - label: 6. Copy and paste
+  - type: textarea
+    id: notes
+    attributes:
+      label: Failures and notes
+      description: For anything that failed or that you skipped, tell me what happened. Screenshots help a lot.
+    validations:
+      required: true

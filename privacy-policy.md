@@ -4,7 +4,7 @@ Effective date: TODO
 
 <!-- Check every link in the table below opens before publishing this page. -->
 
-Image Finder is a free panel for Adobe Premiere Pro published by its author ("we"). This policy explains what happens to your information when you use it.
+Image Finder is a free panel for Adobe Premiere Pro and Final Cut Pro published by its author ("we"). This policy explains what happens to your information when you use it.
 
 ## Summary
 
@@ -15,6 +15,8 @@ We do not run a server for Image Finder, and we do not collect, store, sell or s
 - Settings (selected source, thumbnail size, download folder choice, cutout options) and your recent searches, stored in Premiere's plugin storage.
 - Your Brave Search API key, if you enter one, stored in the same plugin storage. It is sent only to the Brave Search API.
 - Downloaded images, cutout PNGs, and the credits log (CREDITS.txt and image-finder-credits.json) in the download folder you use.
+
+The Final Cut Pro version stores no settings, searches or keys. It saves the images you download and a CREDITS.txt log in the Image Finder folder in your Movies folder. It has no Brave search, object cutout or Ko-fi link.
 
 You can delete these at any time by removing the files, clearing the fields in Settings, or uninstalling the plugin.
 
