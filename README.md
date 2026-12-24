@@ -42,13 +42,13 @@ You can install it from a terminal with Adobe's own installer, which comes with 
 macOS (Terminal):
 
 ```
-"/Library/Application Support/Adobe/Adobe Desktop Common/RemoteComponents/UPI/UnifiedPluginInstallerAgent/UnifiedPluginInstallerAgent.app/Contents/macOS/UnifiedPluginInstallerAgent" --install ~/Downloads/image-finder-1.0.0-test.ccx
+"/Library/Application Support/Adobe/Adobe Desktop Common/RemoteComponents/UPI/UnifiedPluginInstallerAgent/UnifiedPluginInstallerAgent.app/Contents/macOS/UnifiedPluginInstallerAgent" --install ~/Downloads/image-finder-1.0.1-test.ccx
 ```
 
 Windows (Command Prompt):
 
 ```
-"C:\Program Files\Common Files\Adobe\Adobe Desktop Common\RemoteComponents\UPI\UnifiedPluginInstallerAgent\UnifiedPluginInstallerAgent.exe" /install "%USERPROFILE%\Downloads\image-finder-1.0.0-test.ccx"
+"C:\Program Files\Common Files\Adobe\Adobe Desktop Common\RemoteComponents\UPI\UnifiedPluginInstallerAgent\UnifiedPluginInstallerAgent.exe" /install "%USERPROFILE%\Downloads\image-finder-1.0.1-test.ccx"
 ```
 
 To check that it installed, swap the install part for `--list all` (macOS) or `/list all` (Windows).
@@ -91,8 +91,6 @@ The source for the Premiere panel and the Final Cut Pro version is in this repo,
 - `tests/`: tests that run in Node with Premiere stubbed out
 - `scripts/build-release.js`: makes the folder that gets packaged as the `.ccx`
 - `final-cut/`: the [Final Cut Pro version](FINAL-CUT.md), with its own [build notes](final-cut/README.md)
-
-The source is a little ahead of the Premiere download: it has a fix for Internet Archive results that are a whole set of images (you could get a different picture than the one you clicked). The `1.0.0-test` download doesn't have that fix yet. The Final Cut Pro 0.3 build does.
 
 To try the Premiere panel from source you need Node 18 or later and Adobe's UXP Developer Tool:
 

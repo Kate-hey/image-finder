@@ -8,7 +8,7 @@ body:
     attributes:
       label: Image Finder build
       description: The file name you installed
-      placeholder: image-finder-1.0.0-test.ccx
+      placeholder: image-finder-1.0.1-test.ccx
     validations:
       required: true
   - type: dropdown

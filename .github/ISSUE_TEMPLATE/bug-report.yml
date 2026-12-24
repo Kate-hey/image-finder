@@ -14,7 +14,7 @@ body:
     id: build
     attributes:
       label: Image Finder build
-      placeholder: image-finder-1.0.0-test.ccx
+      placeholder: image-finder-1.0.1-test.ccx
     validations:
       required: true
   - type: input
