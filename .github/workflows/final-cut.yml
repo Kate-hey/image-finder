@@ -1,0 +1,21 @@
+name: final-cut
+
+on:
+  push:
+    paths: ["final-cut/**", "src/providers.js", "src/util.js", ".github/workflows/final-cut.yml"]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: node final-cut/Tests/bridge.js
+      - run: ./final-cut/build.sh
+      - name: Self-test (live search, download, pasteboard data)
+        run: |
+          mkdir -p ~/Movies/selftest
+          "final-cut/build/Image Finder.app/Contents/MacOS/ImageFinder" --selftest lighthouse "$HOME/Movies/selftest"
+      - name: Drag into another app's window
+        timeout-minutes: 5
+        run: ./final-cut/Tests/run-drag-test.sh

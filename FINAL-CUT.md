@@ -47,6 +47,10 @@ Please use a test library.
 
 Send me your results with **[New issue > Final Cut Pro test report](https://github.com/Kate-hey/image-finder/issues/new/choose)**, or post in the Discord thread with your Mac model, macOS version, Final Cut version and what happened.
 
+## Source code
+
+The source is in the [final-cut](final-cut) folder, with notes on building it yourself. It shares its search code with the Premiere panel.
+
 ## How this was made
 
 Like the Premiere panel, this was my idea, and Claude, Anthropic's AI model, wrote the code and helped me write this page. I've tried it in Final Cut on my own Mac. If something breaks or seems off, please let me know 🙂

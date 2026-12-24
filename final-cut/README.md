@@ -1,0 +1,43 @@
+# Image Finder for Final Cut Pro: source
+
+This is the source for the 0.2 test build. To install the app without building it, see
+[FINAL-CUT.md](../FINAL-CUT.md). The 0.2 disk image was built from this code, except that its copy of
+`providers.js` also has a DuckDuckGo search the app never uses. I've since removed it.
+
+It's a small Mac app (Swift, AppKit) with a Final Cut Pro workflow extension inside. Both show the
+same panel. The search code is shared with the Premiere panel: `../src/providers.js` and
+`../src/util.js` run in JavaScriptCore through `js/bridge.js`.
+
+## Build
+
+You need a Mac with Xcode.
+
+    ./build.sh
+    open "build/Image Finder.app"
+
+That builds the app on its own. To include the panel inside Final Cut:
+
+1. Download the Workflow Extension SDK from
+   [Apple](https://developer.apple.com/download/all/?q=WorkflowExtensions) (needs an Apple ID) and
+   run its installer. The 0.2 build used version 1.0.3. The SDK isn't included here.
+2. Run `./build.sh` again. It should say "Final Cut extension: included". If it doesn't find the
+   SDK, pass its location: `SDK_DIR=/path/to/WorkflowExtensionSDK.sdk ./build.sh`.
+3. Move `Image Finder.app` to `/Applications`, open it once, then restart Final Cut.
+4. Choose Window > Extensions > Image Finder.
+
+`./make-dmg.sh` packs the disk image that goes on the Releases page.
+
+## Test
+
+- `node Tests/bridge.js` checks the search bridge without a network.
+- `"build/Image Finder.app/Contents/MacOS/ImageFinder" --selftest lighthouse "$HOME/Movies/selftest"`
+  searches each source for real and downloads one image from each.
+- `Tests/run-drag-test.sh` drags an image into another app's window. It moves your mouse pointer.
+
+## Good to know
+
+- Final Cut 13.0.1 didn't accept a dragged image file, but it does accept a dragged FCPXML clip.
+  Drags carry an FCPXML clip, and Copy puts the file on the clipboard.
+- Apple's extension tools can read and move the playhead, but I found no way for them to add a clip,
+  so there's no "place at playhead" button.
+- WebP and AVIF aren't on Apple's list of formats for Final Cut, so they're saved as PNG.

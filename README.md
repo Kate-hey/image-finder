@@ -83,15 +83,16 @@ No accounts, no analytics, no tracking. Your searches go straight from your comp
 
 ## Source code
 
-The Premiere panel's source is in this repo, so you can see exactly what it does or build it yourself. It's plain JavaScript with no dependencies.
+The source for the Premiere panel and the Final Cut Pro version is in this repo, so you can see exactly what it does or build it yourself. The Premiere panel is plain JavaScript with no dependencies.
 
 - `manifest.json`, `index.html`, `index.js`, `styles.css`: the panel itself
 - `src/`: search sources, file handling, Premiere import and timeline placement
 - `cutout/`: the page that runs background removal on your computer
 - `tests/`: tests that run in Node with Premiere stubbed out
 - `scripts/build-release.js`: makes the folder that gets packaged as the `.ccx`
+- `final-cut/`: the [Final Cut Pro version](FINAL-CUT.md), with its own [build notes](final-cut/README.md)
 
-To try it from source you need Node 18 or later and Adobe's UXP Developer Tool:
+To try the Premiere panel from source you need Node 18 or later and Adobe's UXP Developer Tool:
 
 1. Run `npm test` to check everything passes.
 2. In Premiere, turn on Settings > Plugins > Enable Developer Mode and restart Premiere.
