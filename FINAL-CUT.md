@@ -21,6 +21,7 @@ There's a Final Cut Pro version too! It opens as a panel inside Final Cut, searc
 - **Cut out:** removes the background and saves a transparent PNG. It runs on your Mac and needs macOS 14 or later.
 - **Add to library:** sends the image to Final Cut in an event named "Image Finder".
 - **Brave search:** general web results, if you paste your own Brave Search API key under Settings.
+- **Fixed:** some Internet Archive results are really a whole set of images, and clicking one could download a different picture from the set. Now each image in a set shows up as its own result, and the one you click is the one you get.
 
 Some of this is brand new and hasn't been tried inside Final Cut yet: **Add to library**, **Cut out** and the **save folder picker** have only been tried in the app's own window, and **Brave** hasn't been tried with a real key. If one of them misbehaves for you, that's exactly what I'd like to hear about.
 
