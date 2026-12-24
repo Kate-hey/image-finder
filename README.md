@@ -42,13 +42,13 @@ You can install it from a terminal with Adobe's own installer, which comes with 
 macOS (Terminal):
 
 ```
-"/Library/Application Support/Adobe/Adobe Desktop Common/RemoteComponents/UPI/UnifiedPluginInstallerAgent/UnifiedPluginInstallerAgent.app/Contents/macOS/UnifiedPluginInstallerAgent" --install ~/Downloads/image-finder-1.0.2-test.ccx
+"/Library/Application Support/Adobe/Adobe Desktop Common/RemoteComponents/UPI/UnifiedPluginInstallerAgent/UnifiedPluginInstallerAgent.app/Contents/macOS/UnifiedPluginInstallerAgent" --install ~/Downloads/image-finder-1.1.0-test.ccx
 ```
 
 Windows (Command Prompt):
 
 ```
-"C:\Program Files\Common Files\Adobe\Adobe Desktop Common\RemoteComponents\UPI\UnifiedPluginInstallerAgent\UnifiedPluginInstallerAgent.exe" /install "%USERPROFILE%\Downloads\image-finder-1.0.2-test.ccx"
+"C:\Program Files\Common Files\Adobe\Adobe Desktop Common\RemoteComponents\UPI\UnifiedPluginInstallerAgent\UnifiedPluginInstallerAgent.exe" /install "%USERPROFILE%\Downloads\image-finder-1.1.0-test.ccx"
 ```
 
 To check that it installed, swap the install part for `--list all` (macOS) or `/list all` (Windows).
