@@ -40,6 +40,13 @@ const openverse = JSON.stringify({
   let e = makeEngine(function () { return { body: openverse }; });
   assert.deepStrictEqual(JSON.parse(e.api.sources()).map(function (s) { return s.key; }), ["all", "commons", "openverse", "archive", "brave"]);
   assert.strictEqual(JSON.parse(e.api.sources()).filter(function (s) { return s.needsKey; })[0].key, "brave");
+  // Every source carries the key texts as strings: the Swift side fails to decode the list otherwise.
+  JSON.parse(e.api.sources()).forEach(function (s) {
+    ["keyUrl", "keySteps", "keyUse"].forEach(function (k) {
+      assert.strictEqual(typeof s[k], "string");
+      assert.strictEqual(s[k] !== "", s.needsKey, s.key + " " + k);
+    });
+  });
   assert.deepStrictEqual(JSON.parse(e.api.thumbSizes()).map(function (s) { return s.key; }), ["XS", "S", "M", "L", "XL", "XXL"]);
   assert.strictEqual(e.api.thumbDefault(), 2);
   assert.strictEqual(e.api.tileWidth(606, 110, 6), 115);      // five columns of 115 + 6

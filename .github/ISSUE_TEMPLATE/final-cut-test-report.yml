@@ -7,7 +7,7 @@ body:
     id: build
     attributes:
       label: Image Finder build
-      placeholder: image-finder-final-cut-0.3-test.dmg
+      placeholder: image-finder-final-cut-0.4-test.dmg
     validations:
       required: true
   - type: dropdown

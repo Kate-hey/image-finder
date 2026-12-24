@@ -82,8 +82,8 @@ const tick = () => new Promise(r => setTimeout(r, 20));
   assert.strictEqual($("dlbtn").textContent, "Downloaded (0)");
   assert.strictEqual($("settings").className, "hidden");
   assert.ok(/Type a search/.test($("empty").textContent)); assert.strictEqual($("recent").className, "recent hidden");
-  // Personal edition: no Ko-fi URL set in the repo, so the link stays hidden and the Brave row closes the card.
-  assert.strictEqual($("supportrow").className, "field last hidden"); assert.strictEqual($("keyrow").className, "field last");
+  // Personal edition: no Ko-fi URL set in the repo, so the link stays hidden and the Brave key help closes the card.
+  assert.strictEqual($("supportrow").className, "field last hidden"); assert.strictEqual($("keyhelp").className, "keyhelp last");
   assert.strictEqual($("folderwarn").textContent, "Save the project first. Images go to the plugin data folder for now.");
   assert.strictEqual($("foldermode").value, "project");
   assert.strictEqual($("folder").textContent, "Save the project first. Saving to plugin data folder: /data/downloads");
@@ -238,7 +238,13 @@ const tick = () => new Promise(r => setTimeout(r, 20));
   assert.strictEqual($("transrow").className, "hidden");
   assert.strictEqual($("settings").className, "", "Settings opens when the Brave key is missing");
   assert.ok(/API key/.test($("status").textContent), $("status").textContent);
-  $("key").value = "k123"; $("savekey").fire("click"); assert.strictEqual(store["imageFinder.braveKey"], "k123");
+  assert.strictEqual($("keytext").children.length, 3, "signup steps show while no key is saved");
+  assert.strictEqual($("getkeyrow").className, "row");
+  $("getkey").fire("click"); await tick();
+  assert.strictEqual(log[log.length - 1], "open https://api-dashboard.search.brave.com/register");
+  $("key").value = "k123"; $("savekey").fire("click");
+  assert.ok(/uses your Brave credit/.test($("keytext").children[0].textContent)); assert.strictEqual($("keytext").children.length, 1);
+  assert.strictEqual($("getkeyrow").className, "row hidden"); assert.strictEqual(store["imageFinder.braveKey"], "k123");
   console.log("ok  source page, Brave key handling");
 
   // Settings button toggles the section
@@ -475,7 +481,7 @@ const tick = () => new Promise(r => setTimeout(r, 20));
   require("../index.js"); await tick();
   assert.deepStrictEqual($("source").children.map(o => o.attrs.value), ["all", "commons", "openverse", "archive"]);
   assert.deepStrictEqual($("cutmodel").children.map(o => o.attrs.value), ["birefnet"]);
-  assert.deepStrictEqual([$("supportrow").className, $("keyrow").className], ["field last", "field"]);
+  assert.deepStrictEqual([$("supportrow").className, $("keyhelp").className], ["field last", "keyhelp"]);
   $("support").fire("click"); await tick();
   assert.strictEqual(log[log.length - 1], "open https://ko-fi.com/example");
   console.log("ok  public edition");

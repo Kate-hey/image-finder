@@ -4,7 +4,7 @@
 // Exposes ImageFinder, which passes only strings and plain callbacks across to Swift.
 (function (root) {
   "use strict";
-  const AGENT = "ImageFinderFinalCut/0.3 (Final Cut Pro image search panel)";
+  const AGENT = "ImageFinderFinalCut/0.4 (Final Cut Pro image search panel)";
 
   root.fetch = function (url, options) {
     const headers = {};
@@ -61,7 +61,8 @@
     sources: function () {
       return JSON.stringify(providers.map(function (p) {
         return { key: p.key, label: p.label, note: p.note || "", needsKey: !!p.needsKey,
-                 supportsTransparent: !!p.supportsTransparent };
+                 supportsTransparent: !!p.supportsTransparent, keyUrl: p.keyUrl || "",
+                 keySteps: (p.keySteps || []).join("\n"), keyUse: p.keyUse || "" };
       }));
     },
     setKey: function (key) {

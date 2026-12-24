@@ -127,12 +127,34 @@ function loadKey() {
   const k = recall(KEY_STORE) || "";
   sourceList.forEach(function (p) { if (p.setKey) p.setKey(k); });
   if (k) $("key").value = k;
+  renderKeyHelp();
+}
+
+// Under the key field: how to get a key while none is saved, what uses its credit once one is.
+function renderKeyHelp() {
+  const p = sourceList.filter(function (s) { return s.needsKey; })[0];
+  if (!p) return;
+  const box = $("keytext");
+  clearChildren(box);
+  (p.hasKey() ? [p.keyUse] : p.keySteps).forEach(function (text) {
+    const line = document.createElement("div");
+    line.className = "key-line";
+    line.textContent = text;
+    box.appendChild(line);
+  });
+  $("getkeyrow").className = p.hasKey() ? "row hidden" : "row";
+}
+
+function openKeyPage() {
+  const p = sourceList.filter(function (s) { return s.needsKey; })[0];
+  shell.openExternal(p.keyUrl).catch(function (e) { setError("Could not open " + p.keyUrl + ": " + errText(e)); });
 }
 
 function saveKey() {
   const k = $("key").value.trim();
   remember(KEY_STORE, k);
   sourceList.forEach(function (p) { if (p.setKey) p.setKey(k); });
+  renderKeyHelp();
   setStatus(k ? "API key saved on this computer." : "API key cleared.");
 }
 
@@ -755,11 +777,11 @@ function getBridge() {
   return bridge;
 }
 
-// The Ko-fi link sits under the Brave key in Settings, only when this edition has a URL.
+// The Ko-fi link sits under the Brave key help in Settings, only when this edition has a URL.
 function renderSupport() {
   const on = /^https:\/\//.test(edition.supportUrl || "");
   $("supportrow").className = on ? "field last" : "field last hidden";
-  $("keyrow").className = on ? "field" : "field last";
+  $("keyhelp").className = on ? "keyhelp" : "keyhelp last";
 }
 
 function renderModels() {
@@ -826,6 +848,7 @@ function bind() {
   onActivate($("more"), function () { state.pageFailed = false; runSearch(false); });
   $("scroller").addEventListener("scroll", maybeLoadMore);
   onActivate($("savekey"), saveKey);
+  onActivate($("getkey"), openKeyPage);
   onActivate($("support"), function () {
     shell.openExternal(edition.supportUrl).catch(function (e) { setError("Could not open Ko-fi: " + errText(e)); });
   });

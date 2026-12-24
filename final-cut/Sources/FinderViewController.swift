@@ -43,6 +43,8 @@ class FinderViewController: NSViewController {
     private let resetButton = NSButton(title: "Use default", target: nil, action: nil)
     private let keyField = NSSecureTextField()
     private let saveKeyButton = NSButton(title: "Save key", target: nil, action: nil)
+    private let getKeyButton = NSButton(title: "Get a free key", target: nil, action: nil)
+    private let keyHelp = NSTextField(wrappingLabelWithString: "")
     private let trimCheck = NSButton(checkboxWithTitle: "Trim cutouts to the object", target: nil, action: nil)
     private var settingsBox = NSView()
 
@@ -132,7 +134,7 @@ class FinderViewController: NSViewController {
             (settingsButton, #selector(toggleSettings)), (transparentCheck, #selector(transparentChanged)),
             (smallerButton, #selector(smallerThumbs)), (biggerButton, #selector(biggerThumbs)),
             (chooseButton, #selector(chooseFolder)), (resetButton, #selector(resetFolder)),
-            (saveKeyButton, #selector(saveKey)), (trimCheck, #selector(trimChanged)),
+            (saveKeyButton, #selector(saveKey)), (getKeyButton, #selector(openKeyPage)), (trimCheck, #selector(trimChanged)),
             (closeButton, #selector(closePreview)), (downloadButton, #selector(downloadSelected)),
             (copyButton, #selector(copySelected)), (libraryButton, #selector(addToLibrary)),
             (cutButton, #selector(cutOutSelected)), (showButton, #selector(showSelected)),
@@ -181,9 +183,10 @@ class FinderViewController: NSViewController {
         let previewClick = NSClickGestureRecognizer(target: self, action: #selector(downloadSelected))
         previewClick.numberOfClicksRequired = 2
         preview.addGestureRecognizer(previewClick)
-        // Below required, so a very short panel squeezes the preview and not the layout.
+        // Below the priority that holds a window's size (500), so a short panel squeezes the
+        // preview and does not push the window taller.
         let height = preview.heightAnchor.constraint(equalToConstant: 160)
-        height.priority = NSLayoutConstraint.Priority(rawValue: 740)
+        height.priority = NSLayoutConstraint.Priority(rawValue: 480)
         height.isActive = true
         previewHeight = height
 
@@ -276,8 +279,8 @@ class FinderViewController: NSViewController {
         let table = NSGridView(views: [
             [name("Download size"), sizeMenu],
             [name("Save images to"), folder],
-            [name("Brave API key"), key],
-            [name("Cut out"), trimCheck]
+            [name("Cut out"), trimCheck],
+            [name("Brave API key"), key]      // last, so the signup steps follow the key field
         ])
         table.rowSpacing = 6
         table.columnSpacing = 8
@@ -285,18 +288,24 @@ class FinderViewController: NSViewController {
         table.rowAlignment = .none
         table.yPlacement = .center
         keyField.widthAnchor.constraint(greaterThanOrEqualToConstant: 180).isActive = true
+        keyHelp.font = .systemFont(ofSize: 11)
+        keyHelp.textColor = .secondaryLabelColor
+        keyHelp.isSelectable = false
+        keyHelp.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let content = column([table, keyHelp, getKeyButton])
+        keyHelp.widthAnchor.constraint(equalTo: content.widthAnchor).isActive = true
 
         let box = NSView()
         box.wantsLayer = true
         box.layer?.backgroundColor = NSColor(white: 0.16, alpha: 1).cgColor
         box.layer?.cornerRadius = 4
-        table.translatesAutoresizingMaskIntoConstraints = false
-        box.addSubview(table)
+        content.translatesAutoresizingMaskIntoConstraints = false
+        box.addSubview(content)
         NSLayoutConstraint.activate([
-            table.topAnchor.constraint(equalTo: box.topAnchor, constant: 8),
-            table.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 8),
-            table.trailingAnchor.constraint(lessThanOrEqualTo: box.trailingAnchor, constant: -8),
-            table.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -8)
+            content.topAnchor.constraint(equalTo: box.topAnchor, constant: 8),
+            content.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 8),
+            content.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -8),
+            content.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -8)
         ])
         return box
     }
@@ -330,6 +339,7 @@ class FinderViewController: NSViewController {
         trimCheck.state = Settings.trim ? .on : .off
         transparentCheck.state = Settings.transparentOnly ? .on : .off
         showFolder()
+        showKeyHelp()
         showSource()
         showThumbSize()
         updateButtons()
@@ -366,6 +376,10 @@ class FinderViewController: NSViewController {
     @objc private func sourceChanged() {
         Settings.source = sourceKey
         showSource()
+        if source?.needsKey == true, Settings.braveKey.isEmpty {
+            settingsButton.state = .on     // the key field and signup steps are there
+            toggleSettings()
+        }
         if !lastQuery.isEmpty {       // results from the previous source would be stale
             searchField.stringValue = lastQuery
             startSearch()
@@ -388,6 +402,7 @@ class FinderViewController: NSViewController {
     @objc private func sizeChanged() {
         Settings.maxWidth = sizeMenu.selectedTag()
         downloader?.maxWidth = Settings.maxWidth
+        if let item = selectedItem { showMeta(item) }
     }
 
     @objc private func trimChanged() {
@@ -398,8 +413,22 @@ class FinderViewController: NSViewController {
         let key = keyField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         Settings.braveKey = key
         engine?.setKey(key)
+        showKeyHelp()
         showSource()
         status.stringValue = key.isEmpty ? "Brave key removed." : "Brave key saved on this Mac."
+    }
+
+    /// Under the key field: how to get a key while none is saved, what uses its credit once one is.
+    private func showKeyHelp() {
+        let missing = Settings.braveKey.isEmpty
+        let source = sources.first { $0.needsKey }
+        keyHelp.stringValue = (missing ? source?.keySteps : source?.keyUse) ?? ""
+        getKeyButton.isHidden = !missing
+    }
+
+    @objc private func openKeyPage() {
+        guard let page = sources.first(where: { $0.needsKey })?.keyUrl, let url = URL(string: page) else { return }
+        if !NSWorkspace.shared.open(url) { status.stringValue = "Could not open \(page)" }
     }
 
     private func showFolder() {
@@ -468,7 +497,7 @@ class FinderViewController: NSViewController {
         let width = scroll.contentSize.width - layout.sectionInset.left - layout.sectionInset.right + CGFloat(Self.tileGap)
         let tile = engine.tileWidth(for: width, min: thumbSizes[thumbIndex].min, gap: Self.tileGap)
         guard tile >= 40 else { return }
-        let size = NSSize(width: tile, height: (tile * 0.75).rounded() + 20)
+        let size = NSSize(width: tile, height: (tile * 0.75).rounded() + 33)
         if layout.itemSize != size {
             layout.itemSize = size
             layout.invalidateLayout()
@@ -597,9 +626,7 @@ class FinderViewController: NSViewController {
         selectedItem = item
         detailBox.isHidden = false
         titleLabel.stringValue = item.title
-        var bits = [item.author, item.license, item.source].filter { !$0.isEmpty }
-        if item.width > 0, item.height > 0 { bits.append("\(item.width)x\(item.height)") }
-        meta.stringValue = bits.joined(separator: "  |  ")
+        showMeta(item)
         if changed { loadPreview(item) }
         updateButtons()
         if let image = files[item.id] {
@@ -609,6 +636,25 @@ class FinderViewController: NSViewController {
         } else {
             status.stringValue = "Previewing \(item.title). Double-click or press Download to save it."
         }
+    }
+
+    /// Author, license, source and pixel size. Before a download the size is the one the source
+    /// lists for the original, which a download size limit can reduce; after it, the saved file's.
+    private func showMeta(_ item: ImageResult) {
+        var bits: [String] = []
+        let size = ResultTile.sizeText(item, file: files[item.id])
+        if !size.isEmpty {
+            if files[item.id] != nil {
+                bits.append("Saved at \(size)")
+            } else if let limit = downloader?.maxWidth, limit > 0, item.width > limit {
+                bits.append("\(size) original, download limit \(limit) px")
+            } else {
+                bits.append(size)
+            }
+        }
+        bits += [item.author, item.license, item.source].filter { !$0.isEmpty }
+        meta.stringValue = bits.joined(separator: "  |  ")
+        meta.toolTip = meta.stringValue
     }
 
     @objc private func closePreview() {
@@ -739,8 +785,9 @@ class FinderViewController: NSViewController {
     private func refresh(_ item: ImageResult) {
         if let index = shown.firstIndex(where: { $0.id == item.id }),
            let tile = grid.item(at: IndexPath(item: index, section: 0)) as? ResultTile {
-            tile.state = state(of: item)
+            tile.update(item, state: state(of: item), file: files[item.id])
         }
+        if selectedItem?.id == item.id { showMeta(item) }
         updateButtons()
     }
 
@@ -854,7 +901,7 @@ extension FinderViewController: NSCollectionViewDataSource, NSCollectionViewDele
         let tile = collectionView.makeItem(withIdentifier: ResultTile.identifier, for: indexPath)
         if let tile = tile as? ResultTile, let engine, shown.indices.contains(indexPath.item) {
             let item = shown[indexPath.item]
-            tile.show(item, state: state(of: item), session: engine.session, agent: engine.agent)
+            tile.show(item, state: state(of: item), file: files[item.id], session: engine.session, agent: engine.agent)
         }
         return tile
     }

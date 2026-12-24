@@ -263,13 +263,23 @@ function splitArchiveItem(item, identifier, files, query) {
   });
 }
 
+// True when the search result alone cannot tell that the item is one picture: it holds many files,
+// lists no picture format (nothing to download), or lists sound or video (its PNGs may be waveforms).
+function needsFileList(d) {
+  if ((parseInt(d.files_count, 10) || 0) >= IA_EXPAND_FILES) return true;
+  if (!d.format) return false;
+  const formats = [].concat(d.format);
+  return !formats.some(function (f) { return /^(jpeg|jpg|png|tiff|gif|animated gif)$/i.test(f); }) ||
+    formats.some(function (f) { return /mp3|ogg|flac|wave|mpeg|h\.264/i.test(f); });
+}
+
 // Replace each item that holds many files with its images. An item with none (videos filed as
-// images) is dropped. When the file list cannot be read the item stays as a single result.
+// images, empty uploads) is dropped. When the file list cannot be read the item stays as a single result.
 // Resolves to one list of results per item.
 function expandArchive(docs, items, query) {
   return Promise.all(items.map(function (item, i) {
     const d = docs[i];
-    if (!((parseInt(d.files_count, 10) || 0) >= IA_EXPAND_FILES)) return [item];
+    if (!needsFileList(d)) return [item];
     return getJson("https://archive.org/metadata/" + encodeURIComponent(d.identifier)).then(function (m) {
       if (!m || !Array.isArray(m.files)) return [item];
       const split = splitArchiveItem(item, d.identifier, m.files, query);
@@ -301,7 +311,7 @@ const archive = {
     const rows = 30;
     const url = "https://archive.org/advancedsearch.php?" + qs({
       q: "(" + query + ") AND mediatype:(image)", rows: rows, page: page, output: "json"
-    }) + "&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=creator&fl%5B%5D=licenseurl&fl%5B%5D=files_count";
+    }) + "&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=creator&fl%5B%5D=licenseurl&fl%5B%5D=files_count&fl%5B%5D=format";
     return getJson(url).then(function (d) {
       const out = parseArchive(d, page, rows);
       const docs = (d && d.response && d.response.docs) || [];
@@ -314,7 +324,27 @@ const archive = {
 
 // ---------------------------------------------------------------- Brave Search (official API, needs your own key)
 
+// One request returns up to 200 images and there is no paging, so ask for all of them once and
+// hand them out a page at a time. Loading more then costs no extra request (Brave bills per request).
+const BRAVE_COUNT = 200;
+const BRAVE_PAGE = 50;
+
 let braveKey = "";
+
+// `rest` holds the results already received but not shown yet; it is the cursor for the next page.
+function bravePage(rest) {
+  return { items: rest.slice(0, BRAVE_PAGE), next: rest.length > BRAVE_PAGE ? rest.slice(BRAVE_PAGE) : null };
+}
+
+// Codes from Brave's authentication, rate limiting and image search docs. `code` may be "".
+function braveError(status, code) {
+  if (code === "OPTION_NOT_IN_PLAN" || code === "API_KEY_NOT_GRANTED") return "This Brave key does not include image search. Choose the Search plan in your Brave account";
+  if (code === "SUBSCRIPTION_TOKEN_INVALID" || status === 401 || status === 403) return "Brave rejected the API key. Check it in Settings";
+  if (code === "USAGE_LIMIT_EXCEEDED" || code === "QUOTA_LIMITED") return "Your Brave key has reached its monthly limit";
+  if (status === 402) return "Your Brave credit is used up. Check your balance in your Brave account";
+  if (status === 429) return "Too many Brave searches at once. Wait a moment and search again";
+  return "HTTP " + status + " from Brave Search" + (code ? " (" + code + ")" : "");
+}
 
 function parseBrave(data) {
   const items = ((data && data.results) || []).map(function (r, i) {
@@ -335,7 +365,7 @@ function parseBrave(data) {
     item.resolve = function () { return Promise.resolve(props.url); };
     return item;
   }).filter(function (it) { return !!it.thumb; });
-  return { items: items, next: null };
+  return bravePage(items);
 }
 
 const brave = {
@@ -343,16 +373,26 @@ const brave = {
   label: "Brave (web)",
   needsKey: true,
   note: "General web results through the official Brave Search API. Needs your own API key; results carry no license information.",
+  // Signup help shown in Settings. Checked against Brave's quickstart and pricing pages 2026-12-24.
+  keyUrl: "https://api-dashboard.search.brave.com/register",
+  keySteps: [
+    "1. Press \"Get a free key\", create a Brave account and confirm your email.",
+    "2. On Brave's Plans page, choose Search. A card is required. The plan includes $5 of free credit a month, about 1,000 searches (December 2026).",
+    "3. On Brave's API Keys page, press \"Add API Key\". Copy the key, paste it above and press \"Save key\"."
+  ],
+  keyUse: "Each new search with Brave or All uses your Brave credit. Loading more results does not.",
   setKey: function (k) { braveKey = String(k || "").trim(); },
   hasKey: function () { return !!braveKey; },
-  search: async function (query) {
+  search: async function (query, cursor) {
+    if (cursor) return bravePage(cursor);
     if (!braveKey) throw new Error("Enter a Brave Search API key first");
-    const url = "https://api.search.brave.com/res/v1/images/search?" + qs({ q: query, count: 60, safesearch: "strict" });
+    const url = "https://api.search.brave.com/res/v1/images/search?" + qs({ q: query, count: BRAVE_COUNT, safesearch: "strict" });
     const res = await fetch(url, { headers: { "Accept": "application/json", "X-Subscription-Token": braveKey } });
-    if (res.status === 401 || res.status === 403) throw new Error("Brave rejected the API key");
-    if (res.status === 400) throw new Error("Brave returned HTTP 400; image search may not be included in your plan");
-    if (res.status === 429) throw new Error("Brave rate limit reached");
-    if (!res.ok) throw new Error("HTTP " + res.status + " from Brave Search");
+    if (!res.ok) {
+      let code = "";
+      try { code = String((await res.json()).error.code || ""); } catch (e) { /* no readable error body */ }
+      throw new Error(braveError(res.status, code));
+    }
     return parseBrave(await res.json());
   }
 };
@@ -426,6 +466,6 @@ module.exports = {
     interleave: interleave, makeAll: makeAll,
     qs: qs, stripHtml: stripHtml, parseCommons: parseCommons, parseOpenverse: parseOpenverse,
     parseArchive: parseArchive, pickArchiveFile: pickArchiveFile, archiveDownloadUrl: archiveDownloadUrl,
-    parseBrave: parseBrave, commonsStep: commonsStep
+    parseBrave: parseBrave, braveError: braveError, commonsStep: commonsStep
   }
 };

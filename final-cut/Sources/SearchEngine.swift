@@ -15,6 +15,8 @@ struct ResultPage: Decodable {
 struct ImageSource: Decodable {
     let key, label, note: String
     let needsKey, supportsTransparent: Bool
+    /// Signup page, signup steps and credit note for a source that needs a key; empty for the others.
+    let keyUrl, keySteps, keyUse: String
 }
 
 /// One step of the Thumbnails control: `min` is the smallest tile width in points.

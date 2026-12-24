@@ -6,7 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let window = NSWindow(contentViewController: FinderViewController())
-        window.title = "Image Finder for Final Cut Pro (test build 0.3)"
+        window.title = "Image Finder for Final Cut Pro (test build 0.4)"
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
         window.contentMinSize = NSSize(width: 460, height: 420)
         window.setContentSize(NSSize(width: 620, height: 640))

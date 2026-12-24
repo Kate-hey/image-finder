@@ -8,6 +8,7 @@ final class ResultTile: NSCollectionViewItem {
 
     private let picture = NSImageView()
     private let caption = NSTextField(labelWithString: "")
+    private let meta = NSTextField(labelWithString: "")
     private let badge = NSTextField(labelWithString: "")
     private var thumbTask: URLSessionDataTask?
 
@@ -42,13 +43,17 @@ final class ResultTile: NSCollectionViewItem {
         caption.textColor = .secondaryLabelColor
         caption.lineBreakMode = .byTruncatingTail
         caption.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        meta.font = .systemFont(ofSize: 9)
+        meta.textColor = .tertiaryLabelColor
+        meta.lineBreakMode = .byTruncatingTail
+        meta.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         badge.font = .boldSystemFont(ofSize: 9)
         badge.textColor = .black
         badge.drawsBackground = true
         badge.backgroundColor = Self.accent
         badge.isHidden = true
 
-        for child in [picture, caption, badge] {
+        for child in [picture, caption, meta, badge] {
             child.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(child)
         }
@@ -59,7 +64,10 @@ final class ResultTile: NSCollectionViewItem {
             picture.bottomAnchor.constraint(equalTo: caption.topAnchor, constant: -3),
             caption.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 6),
             caption.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -6),
-            caption.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -4),
+            caption.bottomAnchor.constraint(equalTo: meta.topAnchor, constant: -1),
+            meta.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 6),
+            meta.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -6),
+            meta.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -4),
             badge.topAnchor.constraint(equalTo: view.topAnchor, constant: 6),
             badge.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 6)
         ])
@@ -73,10 +81,24 @@ final class ResultTile: NSCollectionViewItem {
         state = .idle
     }
 
-    func show(_ item: ImageResult, state: State, session: URLSession, agent: String) {
-        caption.stringValue = item.title
-        view.toolTip = "\(item.title)\n\(item.source)\n\(item.license)"
+    /// Pixel size to show for a result: the saved file's own size once there is one, and until
+    /// then the size the source lists for the original. "" when neither is known.
+    static func sizeText(_ item: ImageResult, file: DownloadedImage?) -> String {
+        if let file, file.width > 0, file.height > 0 { return "\(file.width)x\(file.height)" }
+        return item.width > 0 && item.height > 0 ? "\(item.width)x\(item.height)" : ""
+    }
+
+    /// The line under the title: size first, so it stays readable on a narrow tile.
+    func update(_ item: ImageResult, state: State, file: DownloadedImage?) {
         self.state = state
+        let size = Self.sizeText(item, file: file)
+        meta.stringValue = [size, item.source, item.license].filter { !$0.isEmpty }.joined(separator: "  ")
+        view.toolTip = [item.title, item.source, item.license, size].filter { !$0.isEmpty }.joined(separator: "\n")
+    }
+
+    func show(_ item: ImageResult, state: State, file: DownloadedImage?, session: URLSession, agent: String) {
+        caption.stringValue = item.title
+        update(item, state: state, file: file)
         guard let url = URL(string: item.thumb) else { return }
         if url.isFileURL {               // a cutout made here: its thumbnail is the saved file
             picture.image = NSImage(contentsOf: url)

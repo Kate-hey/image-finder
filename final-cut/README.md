@@ -1,6 +1,6 @@
 # Image Finder for Final Cut Pro: source
 
-This is the source for the 0.3 test build. To install the app without building it, see
+This is the source for the 0.4 test build. To install the app without building it, see
 [FINAL-CUT.md](../FINAL-CUT.md).
 
 It's a small Mac app (Swift, AppKit) with a Final Cut Pro workflow extension inside. Both show the
@@ -18,7 +18,7 @@ That builds the app on its own. To include the panel inside Final Cut:
 
 1. Download the Workflow Extension SDK from
    [Apple](https://developer.apple.com/download/all/?q=WorkflowExtensions) (needs an Apple ID) and
-   run its installer. The 0.3 build used version 1.0.3. The SDK isn't included here.
+   run its installer. The 0.4 build used version 1.0.3. The SDK isn't included here.
 2. Run `./build.sh` again. It should say "Final Cut extension: included". If it doesn't find the
    SDK, pass its location: `SDK_DIR=/path/to/WorkflowExtensionSDK.sdk ./build.sh`.
 3. Move `Image Finder.app` to `/Applications`, open it once, then restart Final Cut.

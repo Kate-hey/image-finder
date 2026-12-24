@@ -130,6 +130,19 @@ ok("util: transparency check for png, gif, webp, jpeg, bmp, tiff", () => {
     assert.strictEqual(urls.length, 3, "held images need no request");
     metaOk = false;
     assert.deepStrictEqual((await t.archive.search("Crab", null)).items.map(i => i.id), ["archive:one", "archive:col", "archive:vid"]);
+
+    // Small items: one with no picture file is dropped, an unusual format name is checked, not guessed.
+    const small = { empty: ["Metadata"], odd: ["Metadata", "pjpeg"], wave: ["VBR MP3", "PNG"], plain: ["JPEG", "JPEG Thumb"] };
+    const has = { empty: [{ name: "empty_meta.xml", format: "Metadata", source: "original" }], odd: [{ name: "odd.jpg", format: "pjpeg", source: "original" }],
+      wave: [{ name: "s.mp3", format: "VBR MP3", source: "original" }, { name: "s.png", format: "PNG", source: "derivative", original: "s.mp3" }] };
+    const looked = [];
+    global.fetch = async function (url) {
+      if (url.includes("advancedsearch")) return { ok: true, json: async () => ({ response: { numFound: 4, docs: Object.keys(small).map(k => ({ identifier: k, files_count: 6, format: small[k] })) } }) };
+      const id = url.split("/").pop(); looked.push(id);
+      return { ok: true, json: async () => ({ files: has[id] }) };
+    };
+    assert.deepStrictEqual((await t.archive.search("Crab", null)).items.map(i => i.id), ["archive:odd", "archive:plain"]);
+    assert.deepStrictEqual(looked, ["empty", "odd", "wave"], "an ordinary picture needs no extra request");
   } finally { global.fetch = realFetch; }
   n++; console.log("ok  archive items with many images");
 
@@ -139,7 +152,27 @@ ok("util: transparency check for png, gif, webp, jpeg, bmp, tiff", () => {
   await assert.rejects(B.search("x"), /API key/);
   B.setKey(" abc "); global.fetch = async (url, o) => { asked = { url, o }; return { ok: true, status: 200, json: async () => ({ results: [] }) }; };
   await B.search("power book"); assert.strictEqual(asked.o.headers["X-Subscription-Token"], "abc"); assert.ok(asked.url.includes("q=power%20book"));
-  n++; console.log("ok  brave parse, key handling");
+  assert.ok(asked.url.includes("count=200"));
+  // One request, shown 50 at a time: later pages come from the cursor, on their own and through All.
+  let sent = 0;
+  const many = { results: Array.from({ length: 120 }, (_, i) => ({ title: "R" + i, url: "https://a.com/" + i, thumbnail: { src: "https://t/" + i }, properties: { url: "https://a.com/same.jpg" } })) };
+  global.fetch = async () => { sent++; return { ok: true, status: 200, json: async () => many }; };
+  for (const src of [B, t.makeAll([B])]) {
+    sent = 0;
+    const pages = [await src.search("x", null)];
+    while (pages[pages.length - 1].next !== null) pages.push(await src.search("x", pages[pages.length - 1].next));
+    assert.deepStrictEqual(pages.map(p => p.items.length), [50, 50, 20]);
+    assert.strictEqual(new Set([].concat(...pages.map(p => p.items.map(it => it.id)))).size, 120, "ids stay unique across pages");
+    assert.strictEqual(sent, 1, "loading more sends no request");
+  }
+  // Errors name the cause. Brave answers 422, not 401, for a wrong key.
+  for (const [status, code, want] of [[422, "SUBSCRIPTION_TOKEN_INVALID", /rejected the API key/], [403, "API_KEY_NOT_GRANTED", /does not include image search/],
+    [400, "OPTION_NOT_IN_PLAN", /does not include image search/], [402, "CREDIT_EXHAUSTED", /credit is used up/], [402, "USAGE_LIMIT_EXCEEDED", /monthly limit/],
+    [429, "QUOTA_LIMITED", /monthly limit/], [429, "RATE_LIMITED", /at once/], [500, null, /^HTTP 500 from Brave Search$/]]) {
+    global.fetch = async () => ({ ok: false, status, json: async () => { if (!code) throw new Error("not JSON"); return { error: { code } }; } });
+    await assert.rejects(B.search("x"), e => want.test(e.message), status + " " + code);
+  }
+  n++; console.log("ok  brave parse, key handling, paging, errors");
 
   // util
   assert.deepStrictEqual(U.fileType("image/jpeg; charset=x", "u"), { ext: ".jpg", mime: "image/jpeg" });

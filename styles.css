@@ -72,6 +72,10 @@ body {
 .field-body { flex: 1; display: flex; flex-direction: row; align-items: center; min-width: 0; }
 
 .quiet-line { font-size: 13px; color: #8a8a92; }
+.keyhelp { margin-bottom: 7px; }
+.keyhelp.last { margin-bottom: 0; }
+.keyhelp .row { margin-bottom: 0; }
+.key-line { margin-bottom: 5px; font-size: 13px; color: #8a8a92; }
 .folder { margin: 0 0 7px 126px; overflow: hidden; word-break: break-all; font-size: 13px; color: #8a8a92; }
 
 /* ---------------------------------------------------------------- inputs and selects */
