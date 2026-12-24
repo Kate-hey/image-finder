@@ -1,6 +1,6 @@
 {
   "name": "image-finder-premiere",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "license": "MIT",
   "description": "UXP panel for Premiere Pro: search web images, download, drag or place on the timeline",
